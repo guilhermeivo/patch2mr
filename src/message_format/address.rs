@@ -60,7 +60,12 @@ impl NameAddr {
 
         let Some((display_name, addr_spec)) = name_addr
             .trim_matches('>')
-            .split_once('<') else { return Self::default(); };
+            .split_once('<') else {
+                return Self {
+                    display_name: None,
+                    addr_spec: AddrSpec::new(&name_addr),
+                };
+            };
         let display_name = display_name.trim().trim_matches('"').to_string();
         let display_name = if !display_name.is_empty() {
             Some(display_name)
@@ -79,5 +84,63 @@ impl NameAddr {
 
     fn domain(&self) -> &str {
         &self.addr_spec.domain
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn should_parse_addr_spec() {
+        let addr = AddrSpec::new("jdoe@machine.example");
+
+        assert_eq!(addr.local_part, "jdoe");
+        assert_eq!(addr.domain, "machine.example");
+    }
+
+    #[test]
+    fn should_parse_name_addr() {
+        let addr = NameAddr::new("John Doe <jdoe@machine.example>");
+
+        assert_eq!(addr.display_name, Some("John Doe".to_string()));
+        assert_eq!(addr.local_part(), "jdoe");
+        assert_eq!(addr.domain(), "machine.example");
+    }
+
+    #[test]
+    fn should_parse_name_addr_with_quotes() {
+        let addr = NameAddr::new("\"Joe Q. Public\" <john.q.public@example.com>");
+
+        assert_eq!(addr.display_name, Some("Joe Q. Public".to_string()));
+        assert_eq!(addr.local_part(), "john.q.public");
+        assert_eq!(addr.domain(), "example.com");
+    }
+
+    #[test]
+    fn should_parse_name_addr_with_special_characters() {
+        let addr = NameAddr::new("Who? <one@y.test>");
+
+        assert_eq!(addr.display_name, Some("Who?".to_string()));
+        assert_eq!(addr.local_part(), "one");
+        assert_eq!(addr.domain(), "y.test");
+    }
+
+    #[test]
+    fn should_parse_name_addr_without_angle_brackets() {
+        let addr = NameAddr::new("jdoe@example.org");
+
+        assert_eq!(addr.display_name, None);
+        assert_eq!(addr.local_part(), "jdoe");
+        assert_eq!(addr.domain(), "example.org");
+    }
+
+    #[test]
+    fn should_parse_name_addr_without_display_name() {
+        let addr = NameAddr::new("<jdoe@machine.example>");
+
+        assert_eq!(addr.display_name, None);
+        assert_eq!(addr.local_part(), "jdoe");
+        assert_eq!(addr.domain(), "machine.example");
     }
 }
