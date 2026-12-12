@@ -29,8 +29,8 @@ pub type Uri = String;
 ///       +- phrase
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct AddrSpec {
-    local_part: String,
-    domain: String,
+    pub local_part: String,
+    pub domain: String,
 }
 
 impl AddrSpec {
@@ -50,8 +50,8 @@ impl AddrSpec {
 /// Represents a name-addr from RFC 5322.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct NameAddr {
-    display_name: Option<String>,
-    addr_spec: AddrSpec,
+    pub display_name: Option<String>,
+    pub addr_spec: AddrSpec,
 }
 
 impl NameAddr {
