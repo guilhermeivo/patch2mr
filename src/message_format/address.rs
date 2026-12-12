@@ -13,6 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+use serde::{Deserialize, Serialize};
+
 pub type Uri = String;
 
 /// RFC 5322: Internet Message
@@ -27,7 +29,7 @@ pub type Uri = String;
 ///       |                     |
 ///       |                     +- local-part "@" domain
 ///       +- phrase
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
 pub struct AddrSpec {
     pub local_part: String,
     pub domain: String,
@@ -48,7 +50,7 @@ impl AddrSpec {
 }
 
 /// Represents a name-addr from RFC 5322.
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
 pub struct NameAddr {
     pub display_name: Option<String>,
     pub addr_spec: AddrSpec,
