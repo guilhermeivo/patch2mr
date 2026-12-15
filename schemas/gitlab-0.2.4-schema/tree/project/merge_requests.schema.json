@@ -1,0 +1,120 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "merge_requests.ndjson",
+    "type": "object",
+    "properties": {
+        "target_branch": {
+            "type": "string"
+        },
+        "source_branch": {
+            "type": "string"
+        },
+        "source_project_id": {
+            "type": "integer"
+        },
+        "author_id": {
+            "type": "integer"
+        },
+        "title": {
+            "type": "string"
+        },
+        "created_at": {
+            "type": "string"
+        },
+        "updated_at": {
+            "type": "string"
+        },
+        "merge_status": {
+            "type": "string"
+        },
+        "target_project_id": {
+            "type": "integer"
+        },
+        "iid": {
+            "type": "integer"
+        },
+        "description": {
+            "type": "string"
+        },
+        "updated_by_id": {
+            "type": [ "integer", "null" ]
+        },
+        "merge_error": {
+            "type": [ "string", "null" ]
+        },
+        "merge_params": {
+            "type": "object",
+            "properties": {
+                "force_remove_source_branch": {
+                    "type": "string"
+                }
+            }
+        },
+        "merge_user_id": {
+            "type": [ "integer", "null" ]
+        },
+        "merge_commit_sha": {
+            "type": [ "string", "null" ]
+        },
+        "squash_commit_sha": {
+            "type": [ "string", "null" ]
+        },
+        "in_progress_merge_commit_sha": {
+            "type": [ "string", "null" ]
+        },
+        "lock_version": {
+            "type": "integer"
+        },
+        "approvals_before_merge": {
+            "type": [ "string", "null" ]
+        },
+        "rebase_commit_sha": {
+            "type": [ "string", "null" ]
+        },
+        "time_estimate": {
+            "type": "integer"
+        },
+        "squash": {
+            "type": "boolean"
+        },
+        "last_edited_at": {
+            "type": [ "string", "null" ]
+        },
+        "last_edited_by_id": {
+            "type": [ "integer", "null" ]
+        },
+        "discussion_locked": {
+            "type": [ "string", "null" ]
+        },
+        "allow_maintainer_to_push": {
+            "type": "boolean"
+        },
+        "merge_ref_sha": {
+            "type": [ "string", "null" ]
+        },
+        "draft": {
+            "type": "boolean"
+        },
+        "diff_head_sha": {
+            "type": "string"
+        },
+        "source_branch_sha": {
+            "type": "string"
+        },
+        "target_branch_sha": {
+            "type": "string"
+        },
+        "state": {
+            "type": "string"
+        },
+        "approvals": {
+            "type": "array",
+            "items": {
+                "type": "number"
+            }
+        },
+        "metrics": {
+            "type": "object"
+        }
+    }
+}

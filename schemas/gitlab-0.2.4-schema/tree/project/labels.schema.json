@@ -1,0 +1,44 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "labels.ndjson",
+    "type": "object",
+    "properties": {
+        "title": {
+            "type": "string"
+        },
+        "color": {
+            "type": "string"
+        },
+        "project_id": {
+            "type": "integer"
+        },
+        "group_id": {
+            "type": [ "integer", "null" ]
+        },
+        "created_at": {
+            "type": "string"
+        },
+        "updated_at": {
+            "type": "string"
+        },
+        "template": {
+            "type": "boolean"
+        },
+        "description": {
+            "type": [ "string", "null" ]
+        },
+        "type": {
+            "type": "string"
+        },
+        "priorities": {
+            "type": "array",
+            "items": { 
+                "type": "string"
+            }
+        },
+        "textColor": {
+            "type": "string"
+        }
+    },
+    "required": ["title", "color", "project_id", "group_id", "created_at", "updated_at", "template", "description", "type", "priorities", "textColor"]
+}

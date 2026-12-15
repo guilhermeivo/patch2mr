@@ -1,0 +1,13 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "max_iids.json",
+    "type": "object",
+    "properties": {
+        "issues": {
+            "type": "integer"
+        },
+        "merge_requests": {
+            "type": "integer"
+        }
+    }
+}
