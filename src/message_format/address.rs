@@ -13,6 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 pub type Uri = String;
@@ -46,6 +48,12 @@ impl AddrSpec {
             local_part: local_part.to_string(),
             domain: domain.to_string()
         }
+    }
+}
+
+impl fmt::Display for AddrSpec {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}@{}", self.local_part, self.domain)
     }
 }
 
@@ -86,6 +94,16 @@ impl NameAddr {
 
     fn domain(&self) -> &str {
         &self.addr_spec.domain
+    }
+}
+
+impl fmt::Display for NameAddr {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.display_name {
+            Some(display_name) => write!(f, "{} <{}>", display_name, self.addr_spec),
+            None => write!(f, "<{}>", self.addr_spec),
+        }
+
     }
 }
 
