@@ -21,7 +21,6 @@ use git2::{Repository, Oid, Sort};
 #[derive(Debug)]
 pub struct Version {
     pub commit: Oid,
-    pub time: i64,
     pub blob: Oid,
 }
 
@@ -46,7 +45,6 @@ pub fn file_versions(
         if seen.insert(entry.id()) {
             out.push(Version {
                 commit: commit.id(),
-                time: commit.time().seconds(),
                 blob: entry.id()
             });
         }
