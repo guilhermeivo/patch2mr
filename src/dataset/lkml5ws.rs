@@ -1,0 +1,130 @@
+// Copyright (C) 2026  Guilherme Ivo bozi
+//
+// This program is free software: you can redistribute it and/or modify it under
+// the terms of the GNU General Public License as published by the Free Software
+// Foundation, either version 3 of the License, or (at your option) any later
+// version.
+//
+// This program is distributed in the hope that it will be useful, but WITHOUT
+// ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+// details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/// Link: https://doi.org/10.5281/zenodo.17567225
+
+use super::common::{RecordParquet, col};
+use crate::contribution::email::{Email, process_meta};
+
+use std::fs::File;
+use std::path::Path;
+
+use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+use parquet::arrow::ProjectionMask;
+use arrow_array::{
+    Array,
+    ListArray,
+    StringArray,
+    StructArray,
+};
+
+const NAMES_COLUMNS: &[&str] = &[
+    // Email sender
+    "from",
+
+    // Infered Mail Timestamp
+    "date",
+
+    // Unique identifier for this email message
+    "message_id",
+
+    // Message ID of the email replied to, if existent
+    "in_reply_to",
+
+    // Message IDs of other emails referenced by the email
+    "references",
+
+    // Each signature is parsed to a dictionary with the attribution and
+    // the contributor ("identification")
+    "trailers",
+
+    "has_patch_tag",
+    "has_rfc_tag",
+    "has_response_tag",
+    "has_forward_tag",
+    "patch_version",
+    "patchset_sequence_number",
+    "untagged_subject",
+
+    "body_sha1",
+];
+
+pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, Box<dyn std::error::Error + Send + Sync>> {
+    let file = File::open(path)?;
+    let builder = ParquetRecordBatchReaderBuilder::try_new(file)?;
+
+    let index = NAMES_COLUMNS
+        .iter()
+        .map(|n| builder.schema().index_of(n))
+        .collect::<Result<Vec<_>, _>>()?;
+    let mask = ProjectionMask::roots(builder.parquet_schema(), index);
+    let mut reader = builder.with_projection(mask).with_batch_size(32768).build()?;
+
+    let mut out: Vec<Email> = Vec::new();
+    let mut row_offset = 0u32;
+
+    while let Some(batch) = reader.next().transpose()? {
+        let references: &ListArray = col(&batch, "references")?;
+        let references_v = references
+            .values()
+            .as_any()
+            .downcast_ref::<StringArray>()
+            .ok_or("references")?;
+        
+        let trailers: &ListArray = col(&batch, "trailers")?;
+        let trailers_v = trailers
+            .values()
+            .as_any()
+            .downcast_ref::<StructArray>()
+            .ok_or("trailers")?;
+        
+        let trailers_attr = trailers_v
+            .column_by_name("attribution")
+            .and_then(|c| c.as_any().downcast_ref::<StringArray>())
+            .ok_or("attribution")?;
+        
+        let trailers_id = trailers_v
+            .column_by_name("identification")
+            .and_then(|c| c.as_any().downcast_ref::<StringArray>())
+            .ok_or("identification")?;
+
+        let record = RecordParquet {
+            message_id: col(&batch, "message_id")?,
+            from: col(&batch, "from")?,
+            has_patch_tag: col(&batch, "has_patch_tag")?,
+            has_rfc_tag: col(&batch, "has_rfc_tag")?,
+            has_response_tag: col(&batch, "has_response_tag")?,
+            has_forward_tag: col(&batch, "has_forward_tag")?,
+            patch_version: col(&batch, "patch_version")?,
+            patchset_sequence_number: col(&batch, "patchset_sequence_number")?,
+            title: col(&batch, "untagged_subject")?,
+            date:  col(&batch, "date")?,
+            in_reply_to: col(&batch, "in_reply_to")?,
+            sha: col(&batch, "body_sha1")?,
+            references,
+            references_v,
+            trailers,
+            trailers_attr,
+            trailers_id
+        };
+
+        for i in 0..batch.num_rows() {
+            out.push(process_meta(file_id, row_offset, &record, i)?.unwrap());
+        }
+
+        row_offset += batch.num_rows() as u32;
+    }
+    Ok(out)
+}
