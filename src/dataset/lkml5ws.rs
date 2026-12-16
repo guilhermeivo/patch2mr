@@ -13,42 +13,38 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-/// Schema definition of the Columnar dataset:
-/// message_id                Email Message-ID header
-/// from                      Sender email address
-/// from_canonical_addr       Canonical from address resolved via mailmap
-///                           (empty if no mapping)
-/// to                        Recipients (To field)
-/// cc                        CC recipients
-/// subject                   Email subject line
-/// has_patch_subject_tag     Presence "patch tag" (convention) in the subject
-/// has_rfc_subject_tag       Presence "RFC tag" (convention) in the subject
-/// has_response_subject_tag  Presence of "Re/Res tag" in the subject
-/// has_forward_subject_tag   Presence of "Fwd/Fd tag" in the subject
-/// patch_version             Version of patch, if present ([PATCH v3] -> 3 )
-/// patchset_sequence_number  Sequence string, if present ([PATCH 0/11] -> 0/11)
-/// subject_tags              All tags extracted from the subject
-/// untagged_subject          The subject removed from all tags but
-///                           "Re/Res/Fd/Fwd"
-/// date                      Dataset email date (corrected)
-/// client-date               Raw date from email client (may be incorrect)
-/// in_reply_to               In-Reply-To header
-/// references                References headers
-/// x-mailing-list            Mailing list name
-/// trailers                  Signature block attribution and identification
-/// trailers_canonical_addr   Canonical trailer addresses resolved via mailmap
-///                           (null if no mapping)
-/// code                      Code snippets extracted from email
-/// raw_body                  Complete raw email body
-/// body_sha1                 Sha1 hashsum of the raw body (before
-///                           anonymization)
-/// fixes_body_tags           List of "Fixes" tags found in the body. Matches at
-///                           least "Fixes SHA{12+}"
-/// _source_reference         Provenance tracking: source back reference (e.g.,
-///                           nntp sequential id, `{epoch}-{commit_hash}` for
-///                           PI)
-///
-/// Link: https://doi.org/10.5281/zenodo.17567225
+//! Schema definition of the Columnar dataset:
+//!
+//! | Column                   | Description                                   |
+//! |--------------------------|-----------------------------------------------|
+//! | message_id               | Email Message-ID header                       |
+//! | from                     | Sender email address                          |
+//! | from_canonical_addr      | Canonical from address resolved via mailmap   |
+//! | to                       | Recipients (To field)                         |
+//! | cc                       | CC recipients                                 |
+//! | subject                  | Email subject line                            |
+//! | has_patch_subject_tag    | Presence "patch tag" in the subject           |
+//! | has_rfc_subject_tag      | Presence "RFC tag" in the subject             |
+//! | has_response_subject_tag | Presence of "Re/Res tag" in the subject       |
+//! | has_forward_subject_tag  | Presence of "Fwd/Fd tag" in the subject       |
+//! | patch_version            | Version of patch                              |
+//! | patchset_sequence_number | Sequence string                               |
+//! | subject_tags             | All tags extracted from the subject           |
+//! | untagged_subject         | The subject removed from all tags             |
+//! | date                     | Dataset email date                            |
+//! | client-date              | Raw date from email client                    |
+//! | in_reply_to              | In-Reply-To header                            |
+//! | references               | References headers                            |
+//! | x-mailing-list           | Mailing list name                             |
+//! | trailers                 | Signature block attribution and identification|
+//! | trailers_canonical_addr  | Canonical trailer addresses resolved          |
+//! | code                     | Code snippets extracted from email            |
+//! | raw_body                 | Complete raw email body                       |
+//! | body_sha1                | Sha1 hashsum of the raw body                  |
+//! | fixes_body_tags          | List of "Fixes" tags found in the body        |
+//! | _source_reference        | Provenance tracking: source back reference    |
+//!
+//! Link: <https://doi.org/10.5281/zenodo.17567225>
 
 use super::common::{RecordParquet, col};
 use crate::contribution::email::{Email, process_meta};

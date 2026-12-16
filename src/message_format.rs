@@ -13,8 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-/// Implementation of portions of RFC 5322
-///
-/// Link: https://www.rfc-editor.org/info/rfc5322/ [1]
+//! Implementation of portions of RFC 5322
+//!
+//! Link: <https://www.rfc-editor.org/info/rfc5322/> [1]
 
 pub mod address;

@@ -23,6 +23,7 @@ pub type Uri = String;
 ///
 /// simplified example:
 ///
+///```text
 /// name-addr
 ///  |
 ///  +- [display-name] angle-addr
@@ -31,6 +32,7 @@ pub type Uri = String;
 ///       |                     |
 ///       |                     +- local-part "@" domain
 ///       +- phrase
+///```
 #[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
 pub struct AddrSpec {
     pub local_part: String,
