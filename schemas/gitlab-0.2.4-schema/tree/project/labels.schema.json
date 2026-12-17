@@ -40,5 +40,5 @@
             "type": "string"
         }
     },
-    "required": ["title", "color", "project_id", "group_id", "created_at", "updated_at", "template", "description", "type", "priorities", "textColor"]
+    "required": ["title"]
 }
