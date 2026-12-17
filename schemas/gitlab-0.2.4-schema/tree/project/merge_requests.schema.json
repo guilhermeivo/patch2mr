@@ -50,11 +50,13 @@
             "type": "string"
         },
         "updated_by_id": {
-            "type": [ "integer", "null" ]
+            "type": [ "integer", "null" ],
+            "default": null
         },
         "merge_error": {
             "description": "If set, the error message shown when a merge fails.",
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "merge_params": {
             "type": "object",
@@ -67,18 +69,22 @@
         },
         "merge_user_id": {
             "description": "Returns merge requests merged by the user with the given user `id`.",
-            "type": [ "integer", "null" ]
+            "type": [ "integer", "null" ],
+            "default": null
         },
         "merge_commit_sha": {
             "description": "If set, the SHA of the merge request commit. Returns `null` until merged.",
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "squash_commit_sha": {
             "description": "If set, the SHA of the squash commit. Empty until merged.",
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "in_progress_merge_commit_sha": {
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "lock_version": {
             "description": "Version of the merge request's title and description, incremented when either changes.",
@@ -86,39 +92,49 @@
         },
         "approvals_before_merge": {
             "description": "Number of approvals required before this merge request can merge.",
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "rebase_commit_sha": {
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "time_estimate": {
             "description": "Estimated time to complete the merge request, in seconds.",
-            "type": "integer"
+            "type": "integer",
+            "default": 0
         },
         "squash": {
             "description": "If `true`, squash commits when merging.",
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
         },
         "last_edited_at": {
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "last_edited_by_id": {
-            "type": [ "integer", "null" ]
+            "type": [ "integer", "null" ],
+            "default": null
         },
         "discussion_locked": {
             "description": "If `true` (1), discussions are locked. Only project members can add, edit, or resolve comments in locked discussions.",
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "allow_maintainer_to_push": {
             "type": "boolean",
+            "default": true,
             "deprecated": true
         },
         "merge_ref_sha": {
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "draft": {
             "description": "If `true`, the merge request is marked in a `draft` state.",
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
         },
         "diff_head_sha": {
             "type": "string"
@@ -131,7 +147,8 @@
         },
         "state": {
             "description": "The current state of the merge request.",
-            "enum": ["opened", "closed", "merged", "locked"]
+            "enum": ["opened", "closed", "merged", "locked"],
+            "default": "opened"
         },
         "approvals": {
             "type": "array",
