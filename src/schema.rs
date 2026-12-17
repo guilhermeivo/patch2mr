@@ -56,8 +56,8 @@ fn get_schemas_path<P: AsRef<Path>>(
 
 pub fn get_schemas<P: AsRef<Path>>(
     schema_path: P
-) -> Result<HashMap<String, Validator>, Box<dyn std::error::Error>> {
-    let mut schemas: HashMap<String, Validator> = HashMap::new();
+) -> Result<HashMap<String, serde_json::Value>, Box<dyn std::error::Error>> {
+    let mut schemas: HashMap<String, serde_json::Value> = HashMap::new();
 
     let paths = get_schemas_path(&schema_path)?;
 
@@ -77,12 +77,23 @@ pub fn get_schemas<P: AsRef<Path>>(
             .ok_or("Schema path contains invalid UTF-8")?
             .to_string();
 
-        let validator = jsonschema::validator_for(&schema_json)?;
-
-        schemas.insert(relative_dir, validator);
+        schemas.insert(relative_dir, schema_json);
     }
 
     Ok(schemas)
+}
+
+pub fn get_validators<P: AsRef<Path>>(
+    schema_path: P
+) -> Result<HashMap<String, Validator>, Box<dyn std::error::Error>> {
+    let schemas = get_schemas(schema_path)?;
+    schemas
+            .into_iter()
+            .map(|(relative_dir, schema_json)| {
+                let validator = jsonschema::validator_for(&schema_json)?;
+                Ok((relative_dir, validator))
+            })
+            .collect()
 }
 
 pub fn get_json(
@@ -138,7 +149,7 @@ mod tests {
 
     #[test]
     fn should_test_gitlab_export_examples() {
-        let schemas = get_schemas(schema_dir())
+        let schemas = get_validators(schema_dir())
             .expect("Failed to list schemas.");
 
         for (relative_path, validator) in schemas {
