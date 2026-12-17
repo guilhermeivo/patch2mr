@@ -1,0 +1,111 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ci_cd_settings.ndjson",
+    "type": "object",
+    "properties": {
+        "group_runners_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "merge_pipelines_enabled": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "default_git_depth": {
+            "type": "integer",
+            "default": 20
+        },
+        "forward_deployment_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "merge_trains_enabled": {
+            "type": "boolean",
+            "default": false
+        },
+        "auto_rollback_enabled": {
+            "type": "boolean",
+            "default": false
+        },
+        "keep_latest_artifact":true,
+        "job_token_scope_enabled": {
+            "type": "boolean",
+            "default": false
+        },
+        "runner_token_expiration_interval": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "separated_caches": {
+            "type": "boolean",
+            "default": true
+        },
+        "allow_fork_pipelines_to_run_in_parent_project": {
+            "type": "boolean",
+            "default": true
+        },
+        "inbound_job_token_scope_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "forward_deployment_rollback_allowed": {
+            "type": "boolean",
+            "default": true
+        },
+        "merge_trains_skip_train_allowed": {
+            "type": "boolean",
+            "default": false
+        },
+        "restrict_pipeline_cancellation_role": {
+            "type": "string",
+            "default": "developer"
+        },
+        "pipeline_variables_minimum_override_role": {
+            "type": "string",
+            "default": "no_one_allowed"
+        },
+        "push_repository_for_job_token_allowed": {
+            "type": "boolean",
+            "default": false
+        },
+        "id_token_sub_claim_components": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "default": ["project_path", "ref_type", "ref"]
+        },
+        "delete_pipelines_in_seconds": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "allow_composite_identities_to_run_pipelines": {
+            "type": "boolean",
+            "default": false
+        },
+        "display_pipeline_variables": {
+            "type": "boolean",
+            "default": false
+        },
+        "resource_group_default_process_mode": {
+            "type": "string",
+            "default": "unordered"
+        },
+        "max_pipelines_per_merge_train": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "cross_project_push_for_job_token_allowed": {
+            "type": "boolean",
+            "default": false
+        },
+        "merge_train_enforcement": {
+            "type": "string",
+            "default": "allow_bypass"
+        },
+        "skip_branch_pipelines_for_mrs": {
+            "type": "boolean",
+            "default": false
+        }
+    }
+}

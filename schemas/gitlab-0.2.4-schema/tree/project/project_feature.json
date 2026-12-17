@@ -1,0 +1,104 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "project_feature.ndjson",
+    "type": "object",
+    "properties": {
+        "project_id": {
+            "type": "integer"
+        },
+        "merge_requests_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "issues_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "wiki_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "snippets_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "builds_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "created_at": {
+            "type": "string"
+        },
+        "updated_at": {
+            "type": "string"
+        },
+        "repository_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "pages_access_level": {
+            "type": "integer",
+            "default": 10
+        },
+        "forking_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "metrics_dashboard_access_level": {
+            "type": "integer",
+            "default": 10
+        },
+        "operations_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "monitor_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "analytics_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "security_and_compliance_access_level": {
+            "type": "integer",
+            "default": 10
+        },
+        "container_registry_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "package_registry_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "environments_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "feature_flags_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "releases_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "infrastructure_access_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "model_experiments_access_level": {
+            "type": "integer",
+            "default": 10
+        },
+        "model_registry_access_level": {
+            "type": "integer",
+            "default": 10
+        },
+        "requirements_access_level": {
+            "type": "integer",
+            "default": 20
+        }
+    }
+}
