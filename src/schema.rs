@@ -141,6 +141,33 @@ pub fn validate_json(json_list: Vec<serde_json::Value>, validator: Validator) {
     }
 }
 
+pub fn generate_defaults(schema: &serde_json::Value) -> Option<serde_json::Value> {
+    if let Some(default) = schema.get("default") {
+        return Some(default.clone());
+    }
+
+    match schema.get("type").and_then(serde_json::Value::as_str) {
+        Some("object") => {
+            let mut result = serde_json::Map::new();
+
+            if let Some(properties) = schema.get("properties")
+                .and_then(serde_json::Value::as_object)
+            {
+                for (key, property_schema) in properties {
+                    match generate_defaults(property_schema) {
+                        Some(value) => { result.insert(key.clone(), value); },
+                        None => {},
+                    }
+                }
+            }
+
+            Some(serde_json::Value::Object(result))
+        }
+        Some("array") => Some(serde_json::Value::Array(vec![])),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
