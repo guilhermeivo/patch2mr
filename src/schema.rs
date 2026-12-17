@@ -128,6 +128,10 @@ pub fn get_json(
 
 pub fn validate_json(json_list: Vec<serde_json::Value>, validator: Validator) {
     for json in json_list.iter() {
+        if json.is_null() {
+            continue;
+        }
+
         let errors: Vec<String> = validator
             .iter_errors(&json)
             .map(|e| format!("  - {} (path: '{}')", e, e.instance_path()))
