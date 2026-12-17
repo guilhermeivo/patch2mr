@@ -1,0 +1,169 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "project.json",
+    "type": "object",
+    "properties": {
+        "approvals_before_merge": {
+            "type": "integer",
+            "default": 0
+        },
+        "archived": {
+            "type": "boolean",
+            "default": false
+        },
+        "auto_cancel_pending_pipelines": {
+            "type": "string",
+            "default": "enabled"
+        },
+        "autoclose_referenced_issues": {
+            "type": "boolean",
+            "default": true
+        },
+        "build_allow_git_fetch": {
+            "type": "boolean",
+            "default": true
+        },
+        "build_timeout": {
+            "type": "integer",
+            "default": 3600
+        },
+        "created_at": {
+            "type": "string"
+        },
+        "description": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "disable_overriding_approvers_per_merge_request": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "external_authorization_classification_label": {
+            "type": "string",
+            "default": ""
+        },
+        "has_external_wiki": {
+            "type": "boolean",
+            "default": false
+        },
+        "issues_template": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "jobs_cache_index": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "last_repository_check_failed": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "name": {
+            "type": "string"
+        },
+        "merge_requests_author_approval": {
+            "type": "boolean",
+            "default": false
+        },
+        "merge_requests_disable_committers_approval": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "merge_requests_ff_only_enabled": {
+            "type": "boolean",
+            "default": false
+        },
+        "merge_requests_rebase_enabled": {
+            "type": "boolean",
+            "default": false
+        },
+        "merge_requests_template": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "only_allow_merge_if_all_discussions_are_resolved": {
+            "type": "boolean",
+            "default": false
+        },
+        "only_allow_merge_if_pipeline_succeeds": {
+            "type": "boolean",
+            "default": false
+        },
+        "pages_https_only": {
+            "type": "boolean",
+            "default": true
+        },
+        "pending_delete": {
+            "type": "boolean",
+            "default": false
+        },
+        "printing_merge_request_link_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "public_builds": {
+            "type": "boolean",
+            "default": true
+        },
+        "remove_source_branch_after_merge": {
+            "type": "boolean",
+            "default": true
+        },
+        "request_access_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "require_password_to_approve": {
+            "type": "boolean",
+            "default": false
+        },
+        "reset_approvals_on_push": {
+            "type": "boolean",
+            "default": false
+        },
+        "resolve_outdated_diff_discussions": {
+            "type": "boolean",
+            "default": false
+        },
+        "service_desk_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "shared_runners_enabled": {
+            "type": "boolean",
+            "default": true
+        },
+        "suggestion_commit_message": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "visibility_level": {
+            "type": "integer",
+            "default": 20
+        },
+        "max_artifacts_size": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "allow_merge_on_skipped_pipeline": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "default_branch": {
+            "type": "string",
+            "default": "master"
+        },
+        "squash_option": {
+            "type": "string",
+            "default": "default_off"
+        },
+        "merge_commit_template": {
+            "type": [ "string", "null" ],
+            "default": null
+        },
+        "squash_commit_template": {
+            "type": [ "string", "null" ],
+            "default": null
+        }
+    }
+}
