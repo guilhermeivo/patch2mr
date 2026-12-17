@@ -2,79 +2,101 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "merge_requests.ndjson",
     "type": "object",
+    "$comment": "Descriptions and attributes are sourced from the GitLab Merge Requests API documentation: https://docs.gitlab.com/api/merge_requests/",
     "properties": {
         "target_branch": {
+            "description": "Returns merge requests with the given target branch.",
             "type": "string"
         },
         "source_branch": {
+            "description": "Name of the source branch.",
             "type": "string"
         },
         "source_project_id": {
+            "description": "ID of the source project.",
             "type": "integer"
         },
         "author_id": {
+            "description": "Returns merge requests created by the given user `id`. Mutually exclusive with `author_username`.",
             "type": "integer"
         },
         "title": {
+            "description": "The merge request title.",
             "type": "string"
         },
         "created_at": {
+            "description": "Timestamp of when the merge request was created.",
             "type": "string"
         },
         "updated_at": {
+            "description": "Timestamp of when the merge request was last updated.",
             "type": "string"
         },
         "merge_status": {
-            "type": "string"
+            "description": "Status of the merge request.",
+            "enum": ["unchecked", "checking", "can_be_merged", "cannot_be_merged", "cannot_be_merged_recheck"],
+            "deprecated": true
         },
         "target_project_id": {
+            "description": "ID of the target project.",
             "type": "integer"
         },
         "iid": {
+            "description": "Internal ID of the merge request.",
             "type": "integer"
         },
         "description": {
+            "description": "Description of the merge request. Contains Markdown rendered as HTML for caching.",
             "type": "string"
         },
         "updated_by_id": {
             "type": [ "integer", "null" ]
         },
         "merge_error": {
+            "description": "If set, the error message shown when a merge fails.",
             "type": [ "string", "null" ]
         },
         "merge_params": {
             "type": "object",
             "properties": {
                 "force_remove_source_branch": {
+                    "description": "If `true` (1), the project settings force the deletion of the source branch after merge.",
                     "type": "string"
                 }
             }
         },
         "merge_user_id": {
+            "description": "Returns merge requests merged by the user with the given user `id`.",
             "type": [ "integer", "null" ]
         },
         "merge_commit_sha": {
+            "description": "If set, the SHA of the merge request commit. Returns `null` until merged.",
             "type": [ "string", "null" ]
         },
         "squash_commit_sha": {
+            "description": "If set, the SHA of the squash commit. Empty until merged.",
             "type": [ "string", "null" ]
         },
         "in_progress_merge_commit_sha": {
             "type": [ "string", "null" ]
         },
         "lock_version": {
+            "description": "Version of the merge request's title and description, incremented when either changes.",
             "type": "integer"
         },
         "approvals_before_merge": {
+            "description": "Number of approvals required before this merge request can merge.",
             "type": [ "string", "null" ]
         },
         "rebase_commit_sha": {
             "type": [ "string", "null" ]
         },
         "time_estimate": {
+            "description": "Estimated time to complete the merge request, in seconds.",
             "type": "integer"
         },
         "squash": {
+            "description": "If `true`, squash commits when merging.",
             "type": "boolean"
         },
         "last_edited_at": {
@@ -84,15 +106,18 @@
             "type": [ "integer", "null" ]
         },
         "discussion_locked": {
+            "description": "If `true` (1), discussions are locked. Only project members can add, edit, or resolve comments in locked discussions.",
             "type": [ "string", "null" ]
         },
         "allow_maintainer_to_push": {
-            "type": "boolean"
+            "type": "boolean",
+            "deprecated": true
         },
         "merge_ref_sha": {
             "type": [ "string", "null" ]
         },
         "draft": {
+            "description": "If `true`, the merge request is marked in a `draft` state.",
             "type": "boolean"
         },
         "diff_head_sha": {
@@ -105,7 +130,8 @@
             "type": "string"
         },
         "state": {
-            "type": "string"
+            "description": "The current state of the merge request.",
+            "enum": ["opened", "closed", "merged", "locked"]
         },
         "approvals": {
             "type": "array",
@@ -116,5 +142,6 @@
         "metrics": {
             "type": "object"
         }
-    }
+    },
+    "required": ["source_branch", "target_branch", "title"]
 }
