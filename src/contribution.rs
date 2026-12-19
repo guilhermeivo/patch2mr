@@ -53,3 +53,8 @@
 //!      |
 //!      +- Final commits (Git history)
 //!```
+
+pub mod email;
+pub mod patch;
+pub mod patch_series;
+pub mod revision;
