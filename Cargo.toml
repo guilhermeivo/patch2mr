@@ -1,0 +1,16 @@
+[package]
+name = "patch2mr"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+arrow-array = "60.2.0"
+chrono = "0.4.46"
+git2 = "0.21.0"
+glob = "0.3.4"
+jsonschema = "0.63"
+parquet = "60.2.0"
+rayon = "1.12.0"
+serde = "1.0.230"
+serde_json = "1.0"
+sha1 = "0.11.0"
