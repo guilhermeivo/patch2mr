@@ -18,31 +18,71 @@ use super::patch_series::PatchSeriesIndex;
 
 use std::collections::HashMap;
 
-pub type RevisionIndex = Vec<usize>;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SeriesIndex(pub usize);
 
-pub fn index_revisions(
-    patches: &[Email],
-    patch_series: &PatchSeriesIndex
-) -> Vec<RevisionIndex> {
-    let series = &patch_series.series;
+impl SeriesIndex {
+    pub fn as_usize(&self) -> usize {
+        self.0
+    }
+}
 
-    let mut revisions_ix: HashMap<(String, String), usize> = HashMap::new();
-    let mut revisions: Vec<RevisionIndex> = Vec::new();
+#[derive(Debug, Default)]
+pub struct Revision {
+    pub indices: Vec<SeriesIndex>,
+} 
 
-    for (series_index, series) in series.iter().enumerate() {
-        let patch_cover_letter = series.cover_letter(&patches).unwrap();
-        let key = patch_cover_letter.revision_key();
-        let revisions_id = *revisions_ix.entry(key).or_insert_with(|| {
-            revisions.push(RevisionIndex::default());
-            revisions.len() - 1
+impl Revision {
+    pub fn get(&self, index: usize) -> Option<&SeriesIndex> {
+        self.indices.get(index)
+    }
+
+    pub fn last(&self) -> Option<&SeriesIndex> {
+        self.indices.last()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &SeriesIndex> {
+        self.indices.iter()
+    }
+
+    pub fn push(&mut self, value: SeriesIndex) {
+        self.indices.push(value);
+    }
+}
+
+#[derive(Debug)]
+pub struct Revisions(pub Vec<Revision>);
+
+impl Revisions {
+    pub fn new(
+        patches: &[Email],
+        patch_series: &PatchSeriesIndex
+    ) -> Self {
+        let series = &patch_series.series;
+    
+        let mut revisions_ix: HashMap<(String, String), usize> = HashMap::new();
+        let mut revisions = Vec::new();
+    
+        for (series_index, series) in series.iter().enumerate() {
+            let patch_cover_letter = series.cover_letter(&patches).unwrap();
+            let key = patch_cover_letter.revision_key();
+            let revisions_id = *revisions_ix.entry(key).or_insert_with(|| {
+                revisions.push(Revision::default());
+                revisions.len() - 1
+            });
+    
+            revisions[revisions_id].push(SeriesIndex(series_index));
+        }
+        for revision in &mut revisions {
+            revision.indices.sort_by_key(|&u| {
+                (series[u.as_usize()].version, series[u.as_usize()].date)
+            });
+        }
+    
+        revisions.sort_by_key(|revision| {
+            series[revision.indices[0].as_usize()].date
         });
-
-        revisions[revisions_id].push(series_index);
+        
+        Self(revisions)
     }
-    for c in &mut revisions {
-        c.sort_by_key(|&u| (series[u].version, series[u].date));
-    }
-
-    revisions.sort_by_key(|c| series[c[0]].date);
-    revisions
 }
