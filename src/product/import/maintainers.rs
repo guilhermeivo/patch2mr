@@ -22,7 +22,8 @@
 //! Link: <https://docs.kernel.org/process/maintainers.html> [1]
 //! Link: <https://www.kernel.org/doc/linux/MAINTAINERS> [2]
 
-use crate::message_format::address::{AddrSpec, NameAddr, Uri};
+use crate::message_format::address::{AddrSpec, NameAddr};
+use crate::message_format::uri::{UriString, Uri};
 use crate::git::history::file_versions;
 
 use std::collections::HashMap;
@@ -83,12 +84,12 @@ pub struct MaintainerEntry {
     pub reviewer: Vec<NameAddr>,       // R:
     pub mailing_list: Vec<AddrSpec>,   // L:
     pub status: MaintainerStatus,      // S:
-    pub webpage: Vec<Uri>,             // W:
-    pub patchwork: Option<Uri>,        // Q:
-    pub bugs: Option<Uri>,             // B:
-    pub chat: Option<Uri>,             // C:
+    pub webpage: Vec<UriString>,       // W:
+    pub patchwork: Option<UriString>,  // Q:
+    pub bugs: Option<UriString>,       // B:
+    pub chat: Option<UriString>,       // C:
     pub documentation: Option<String>, // P:
-    pub scm: Option<String>,           // T:
+    pub scm: Option<Uri>,              // T:
     pub files: Vec<PathBuf>,           // F:
     pub exclude_files: Vec<PathBuf>,   // X:
 }
@@ -132,7 +133,13 @@ impl MaintainerEntry {
             "B" => { self.bugs = Some(value.to_string()) },
             "C" => { self.chat = Some(value.to_string()) },
             "P" => { self.documentation = Some(value.to_string()) },
-            "T" => { self.scm = Some(value.to_string()) },
+            "T" => {
+                let scm = value;
+                let uri_string = scm.split_once(' ')
+                    .map_or(scm, |(_, uri_string)| uri_string);
+
+                self.scm = Some(Uri::new(uri_string))
+            },
             "F" => {
                 let files = value.into();
 

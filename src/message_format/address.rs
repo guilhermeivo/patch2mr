@@ -17,8 +17,6 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-pub type Uri = String;
-
 /// RFC 5322: Internet Message
 ///
 /// simplified example:

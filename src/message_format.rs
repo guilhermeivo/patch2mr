@@ -16,5 +16,8 @@
 //! Implementation of portions of RFC 5322
 //!
 //! Link: <https://www.rfc-editor.org/info/rfc5322/> [1]
+//! Link: <https://www.rfc-editor.org/info/rfc3986/> [2]
+//! Link: <https://git-scm.com/docs/gitprotocol-pack> [3]
 
 pub mod address;
+pub mod uri;
