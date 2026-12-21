@@ -20,8 +20,8 @@ use crate::dataset::common::Record;
 pub enum EmailType {
     Patch,
     Rfc,
+    Reply,
 }
-
 
 #[derive(Debug, serde::Serialize)]
 pub struct Email {
@@ -109,6 +109,9 @@ pub fn process_meta(
     }
     if record.has_rfc_tag(index) {
         types.push(EmailType::Rfc);
+    }
+    if record.has_response_tag(index) {
+        types.push(EmailType::Reply);
     }
 
     Ok(Some(Email {
