@@ -17,32 +17,49 @@ use super::email::{Email, EmailType};
 
 use std::collections::HashSet;
 
-// deduplicate (cross-posts across multiple lists) and discard threads that
-// lack a patch
-pub fn get_patches_by_lists(
+#[derive(Debug)]
+pub struct Collection {
+    pub emails: Vec<Email>,
+    pub lists: Vec<Vec<usize>>,
+}
+
+/// Deduplicate cross-posts across multiple lists and retain only emails
+/// belonging to threads that contain at least one patch.
+pub fn build_collection(
     per_file: Vec<Vec<Email>>
-) -> Result<Vec<Email>, Box<dyn std::error::Error>> {
+) -> Result<Collection, Box<dyn std::error::Error>> {
     // avoid creating a HashMap that contains a large struct
     let mut seen: HashSet<String> = HashSet::new();
-    let mut patches: Vec<Email> = Vec::new();
+    let mut emails: Vec<Email> = Vec::new();
+    let mut lists: Vec<Vec<usize>> = Vec::new();
 
-    for v in per_file {
-        for mm in v {
-            if seen.insert(mm.id.clone()) {
-                patches.push(mm);
+    for list_emails in per_file {
+        for email in list_emails {
+            if seen.insert(email.id.clone()) {
+                emails.push(email);
             }
         }
     }
     drop(seen);
-    let patch_threads: HashSet<String> = patches
+    let patch_threads: HashSet<String> = emails
         .iter()
         .filter(|x| x.types.contains(&EmailType::Patch))
         .map(|x| x.key.clone())
         .collect();
-    patches.retain(|x| patch_threads.contains(&x.key));
+    emails.retain(|x| patch_threads.contains(&x.key));
     drop(patch_threads);
-    patches.sort_unstable_by_key(|x| (x.date, x.file, x.row));
-    patches.shrink_to_fit();
+    emails.sort_unstable_by_key(|x| (x.date, x.file, x.row));
+    emails.shrink_to_fit();
 
-    Ok(patches)
+    emails.iter().enumerate().for_each(|(email_index, email)| {
+        let index = email.file as usize;
+        
+        lists.resize_with(index + 1, Vec::new);
+        lists[index].push(email_index);
+    });
+
+    Ok(Collection {
+        emails,
+        lists,
+    })
 }
