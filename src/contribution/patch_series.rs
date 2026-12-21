@@ -50,8 +50,6 @@ impl PatchSeries {
 #[derive(Debug, serde::Serialize)]
 pub struct PatchSeriesIndex {
     pub series: Vec<PatchSeries>,
-    pub series_of: Vec<Option<usize>>,
-    pub series_by_thread: HashMap<String, Vec<usize>>,
 }
 
 pub fn index_patch_series(
@@ -60,8 +58,6 @@ pub fn index_patch_series(
     let mut series_ix: HashMap<(&str, u16, &str), usize> = HashMap::new();
 
     let mut series: Vec<PatchSeries> = Vec::new();
-    let mut series_of = vec![None; emails.len()];
-    let mut series_by_thread: HashMap<String, Vec<usize>> = HashMap::new();
 
     for (i, email) in emails.iter().enumerate().filter(|(_, e)| e.types.contains(&EmailType::Patch)) {
         let key = email.series_key();
@@ -73,11 +69,6 @@ pub fn index_patch_series(
                 date: email.date,
             });
 
-            series_by_thread
-                .entry(email.key.clone())
-                .or_default()
-                .push(series.len() - 1);
-
             series.len() - 1
         });
 
@@ -87,7 +78,6 @@ pub fn index_patch_series(
         series[s].is_rfc |= email.types.contains(&EmailType::Rfc);
         series[s].date = series[s].date.min(email.date);
 
-        series_of[i] = Some(s);
     }
 
     for u in &mut series {
@@ -96,5 +86,5 @@ pub fn index_patch_series(
         });
     }
 
-    PatchSeriesIndex { series, series_of, series_by_thread, }
+    PatchSeriesIndex { series }
 }
