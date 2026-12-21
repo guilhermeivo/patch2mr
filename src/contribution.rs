@@ -58,3 +58,152 @@ pub mod email;
 pub mod patch;
 pub mod patch_series;
 pub mod revision;
+mod collection;
+
+use patch_series::PatchSeries;
+use email::Email;
+use collection::Collection;
+
+use git2::Diff;
+
+pub struct Contribution<'a> {
+    collection: &'a Collection<'a>,
+}
+
+pub struct SeriesView<'a> {
+    series: &'a PatchSeries,
+    collection: &'a Collection<'a>,
+}
+
+impl<'a> Contribution<'a> {
+    pub fn new(collection: &'a Collection) -> Self {
+        Self { collection }
+    }
+
+    fn parse_version(
+        version: &str
+    ) -> Result<usize, Box<dyn std::error:: Error>> {
+        let version = version
+            .strip_prefix('v')
+            .unwrap_or(version)
+            .parse::<usize>()?;
+
+        if version == 0 {
+            return Err("Version must be greater than zero.".into());
+        }
+
+        Ok(version - 1)
+    }
+
+    fn series_view(&self, index: usize) -> SeriesView<'a> {
+        SeriesView {
+            series: &self.collection.series[index],
+            collection: &self.collection
+        }
+    }
+
+    pub fn iter_versions(&self) -> impl Iterator<Item = SeriesView<'_>> {
+        self.collection.revision_index
+            .iter()
+            .map(|&series_index| self.series_view(series_index.as_usize()))
+    }
+
+    pub fn version(
+        &self,
+        version: &str
+    ) -> Result<SeriesView<'a>, Box<dyn std::error::Error>> {
+        let v = Self::parse_version(version)?;
+
+        let &series_index = self.collection.revision_index
+            .get(v)
+            .ok_or("Version not found.")?;
+
+        Ok(self.series_view(series_index.as_usize()))
+    }
+
+    pub fn last_version(
+        &self
+    ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
+        let &index = self.collection.revision_index
+            .last()
+            .ok_or("No revisions available.")?;
+
+        Ok(self.series_view(index.as_usize()))
+    }
+
+    pub fn iter_patches(
+        &self,
+        version: &str,
+    ) -> Result<impl Iterator<Item = (&Email, Diff<'_>)>, Box<dyn std::error::Error>> {
+        let version = Self::parse_version(version)?;
+    
+        let &series_index = self.collection.revision_index
+            .get(version)
+            .ok_or("Version not found.")?;
+        let series = &self.collection.series[series_index.as_usize()];
+    
+        let iter = series.patches.iter().filter_map(|&patch_index| {
+            let patch = &self.collection.emails[patch_index.as_usize()];
+            let buffer = self.collection.bodies
+                .get(&(patch.file, patch.row))
+                .map(String::as_str)?;
+    
+            let diff = Diff::from_buffer(buffer.as_bytes()).ok()?;
+            Some((patch, diff))
+        });
+    
+        Ok(iter)
+    }
+
+    pub fn body(&self, patch: &Email) -> Option<&str> {
+        let raw_patch = self.collection.bodies
+            .get(&(patch.file, patch.row))
+            .map(String::as_str)
+            .unwrap_or("");
+
+        let (header_and_msg, _) = raw_patch
+            .split_once("\n---\n")
+            .unwrap_or((raw_patch, ""));
+
+        Some(header_and_msg)
+    }
+
+    pub fn body_html(&self, patch: &Email) -> String {
+        self.body(patch)
+            .unwrap_or("")
+            .replace('\n', "<br/>")
+    }
+}
+
+impl<'a> SeriesView<'a> {
+    pub fn get(&self, index: usize) -> Option<&'a Email> {
+        let &patch_index = self.series.patches.get(index)?;
+        self.collection.emails.get(patch_index.as_usize())
+    }
+
+    pub fn cover_letter(&self) -> Option<&'a Email> {
+        self.series.cover_letter(self.collection.emails)
+    }
+
+    pub fn is_rfc(&self) -> bool {
+        self.series.is_rfc
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &'a Email> {
+        self.series.patches
+            .iter()
+            .map(|&patch_index| &self.collection.emails[patch_index.as_usize()])
+            .filter(|patch| {
+                let buffer = self.collection.bodies
+                    .get(&(patch.file, patch.row))
+                    .map(String::as_str)
+                    .unwrap_or("");
+        
+                Diff::from_buffer(buffer.as_bytes()).is_ok()
+            })
+    }
+
+    pub fn date(&self) -> i64 {
+        self.series.date
+    }
+}
