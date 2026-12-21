@@ -17,10 +17,19 @@ use super::email::{Email, EmailType};
 
 use std::collections::HashSet;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
+pub struct EmailIndex(pub usize);
+
+impl EmailIndex {
+    pub fn as_usize(&self) -> usize {
+        self.0
+    }
+}
+
 #[derive(Debug)]
 pub struct Collection {
     pub emails: Vec<Email>,
-    pub lists: Vec<Vec<usize>>,
+    pub lists: Vec<Vec<EmailIndex>>,
 }
 
 /// Deduplicate cross-posts across multiple lists and retain only emails
@@ -31,7 +40,7 @@ pub fn build_collection(
     // avoid creating a HashMap that contains a large struct
     let mut seen: HashSet<String> = HashSet::new();
     let mut emails: Vec<Email> = Vec::new();
-    let mut lists: Vec<Vec<usize>> = Vec::new();
+    let mut lists = Vec::new();
 
     for list_emails in per_file {
         for email in list_emails {
@@ -55,7 +64,7 @@ pub fn build_collection(
         let index = email.file as usize;
         
         lists.resize_with(index + 1, Vec::new);
-        lists[index].push(email_index);
+        lists[index].push(EmailIndex(email_index));
     });
 
     Ok(Collection {

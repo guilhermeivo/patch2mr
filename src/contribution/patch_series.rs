@@ -14,6 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use super::email::{Email, EmailType};
+use super::patch::{EmailIndex};
 
 use std::collections::HashMap;
 
@@ -25,7 +26,7 @@ use std::collections::HashMap;
 ///  +- [PATCH {rfc} v{version} 3/3] ...
 ///```
 pub struct PatchSeries {
-    pub patches: Vec<usize>,
+    pub patches: Vec<EmailIndex>,
     pub version: u16,
     pub is_rfc: bool,
     pub date: i64,
@@ -43,7 +44,7 @@ impl PatchSeries {
     ) -> Option<&'a Email> {
         self.patches
             .get(position)
-            .and_then(|&index| patches.get(index))
+            .and_then(|&index| patches.get(index.as_usize()))
     }
 }
 
@@ -72,7 +73,7 @@ pub fn index_patch_series(
             series.len() - 1
         });
 
-        series[s].patches.push(i);
+        series[s].patches.push(EmailIndex(i));
 
         // if any patch is for an RFC, it makes the series an RFC
         series[s].is_rfc |= email.types.contains(&EmailType::Rfc);
@@ -81,9 +82,10 @@ pub fn index_patch_series(
     }
 
     for u in &mut series {
-        u.patches.sort_by_key(|&p| {
-            (emails[p].seq.map_or(1, |s| s.0), emails[p].date)
-        });
+        u.patches.sort_by_key(|&p| {(
+            emails[p.as_usize()].seq.map_or(1, |s| s.0),
+            emails[p.as_usize()].date
+        )});
     }
 
     PatchSeriesIndex { series }
