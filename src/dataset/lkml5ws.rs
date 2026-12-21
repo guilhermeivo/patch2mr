@@ -156,6 +156,10 @@ pub fn read_bodies(
 }
 
 pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, Box<dyn std::error::Error + Send + Sync>> {
+    if !path.exists() {
+        return Ok(Vec::new());
+    }
+
     let file = File::open(path)?;
     let builder = ParquetRecordBatchReaderBuilder::try_new(file)?;
 
