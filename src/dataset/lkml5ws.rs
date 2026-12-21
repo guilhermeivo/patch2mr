@@ -100,8 +100,8 @@ const NAMES_COLUMNS: &[&str] = &[
     "body_sha1",
 ];
 
-pub fn glob_format_lists(list: &String) -> PathBuf {
-    let path_str = format!("/home/drive/LKML5Ws/list={}/list_data.parquet", list);
+pub fn glob_format_lists(parent: &Path, list: &String) -> PathBuf {
+    let path_str = format!("{}list={}/list_data.parquet", parent.display(), list);
     PathBuf::from(&path_str)
 }
 
