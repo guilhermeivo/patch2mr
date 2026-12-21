@@ -51,8 +51,7 @@ use crate::contribution::email::{Email, process_meta};
 use crate::BoxError;
 
 use std::fs::File;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::collections::HashMap;
 use std::fs;
 
@@ -100,6 +99,11 @@ const NAMES_COLUMNS: &[&str] = &[
 
     "body_sha1",
 ];
+
+pub fn glob_format_lists(list: &String) -> PathBuf {
+    let path_str = format!("/home/drive/LKML5Ws/list={}/list_data.parquet", list);
+    PathBuf::from(&path_str)
+}
 
 pub fn read_bodies(
     paths: &[PathBuf],
