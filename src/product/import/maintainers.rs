@@ -208,10 +208,12 @@ pub fn process_without_version<P: AsRef<Path>>(
 ) -> Result<MaintainersTable, Box<dyn std::error::Error>> {
     let mut path: PathBuf = path.as_ref().to_path_buf();
     path.push(MAINTAINERS_FILE);
-    let text = fs::read_to_string(path)?;
 
     let mut table = MaintainersTable::new();
-    process_maintainers_str(&mut table, &text)?;
+
+    if let Ok(text) = fs::read_to_string(path) {
+        process_maintainers_str(&mut table, &text)?;
+    }
 
     Ok(table)
 }
