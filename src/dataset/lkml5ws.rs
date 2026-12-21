@@ -48,11 +48,16 @@
 
 use super::common::{RecordParquet, col};
 use crate::contribution::email::{Email, process_meta};
+use crate::BoxError;
 
 use std::fs::File;
 use std::path::Path;
+use std::path::PathBuf;
+use std::collections::HashMap;
+use std::fs;
 
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+use parquet::arrow::arrow_reader::RowSelection;
 use parquet::arrow::ProjectionMask;
 use arrow_array::{
     Array,
@@ -60,6 +65,8 @@ use arrow_array::{
     StringArray,
     StructArray,
 };
+
+use rayon::prelude::*;
 
 // TODO: In more recent versions of lkml5ws, it is possible to capture the
 // NameAddr based on .mailmap
@@ -93,6 +100,56 @@ const NAMES_COLUMNS: &[&str] = &[
 
     "body_sha1",
 ];
+
+pub fn read_bodies(
+    paths: &[PathBuf],
+    mut need: Vec<(u32, u32)>,
+) -> Result<HashMap<(u32, u32), String>, BoxError> {
+    need.sort_unstable();
+    need.dedup();
+    let groups: Vec<(u32, Vec<u32>)> = need
+        .chunk_by(|a, b| a.0 == b.0)
+        .map(|g| (g[0].0, g.iter().map(|x| x.1).collect()))
+        .collect();
+
+    let parts = groups
+        .par_iter()
+        .map(|(f, rows)| -> Result<Vec<((u32, u32), String)>, BoxError> {
+            let b = ParquetRecordBatchReaderBuilder::try_new(fs::File::open(&paths[*f as usize])?)?;
+            let total = b.metadata().file_metadata().num_rows() as usize;
+            let c = b.schema().index_of("raw_body")?;
+            let mask = ProjectionMask::roots(b.parquet_schema(), [c]);
+
+            let mut ranges = Vec::new();
+            let (mut start, mut prev) = (rows[0] as usize, rows[0] as usize);
+            for &r in &rows[1..] {
+                let r = r as usize;
+                if r != prev + 1 {
+                    ranges.push(start..prev + 1);
+                    start = r;
+                }
+                prev = r;
+            }
+            ranges.push(start..prev + 1);
+            let sel = RowSelection::from_consecutive_ranges(ranges.into_iter(), total);
+
+            let reader = b.with_projection(mask).with_row_selection(sel).with_batch_size(1024).build()?;
+            let mut out = Vec::with_capacity(rows.len());
+            let mut it = rows.iter();
+            for batch in reader {
+                let batch = batch?;
+                let a = batch.column(0).as_any().downcast_ref::<StringArray>().ok_or("raw_body type")?;
+                for i in 0..a.len() {
+                    let r = *it.next().ok_or("row mismatch")?;
+                    out.push(((*f, r), if a.is_null(i) { String::new() } else { a.value(i).to_owned() }));
+                }
+            }
+            Ok(out)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(parts.into_iter().flatten().collect())
+}
 
 pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, Box<dyn std::error::Error + Send + Sync>> {
     let file = File::open(path)?;
