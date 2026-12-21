@@ -26,6 +26,7 @@ use crate::message_format::address::{AddrSpec, NameAddr};
 use crate::message_format::uri::{UriString, Uri};
 use crate::git::history::file_versions;
 
+use std::fmt;
 use std::collections::HashMap;
 use std::fs;
 use std::io::BufReader;
@@ -38,6 +39,33 @@ use git2::Repository;
 const MAINTAINERS_FILE: &str = "MAINTAINERS";
 
 pub type MaintainersTable = HashMap<String, MaintainerEntry>;
+
+pub struct MaintainersStats {
+    additional: Vec<String>,
+    missing: Vec<String>
+}
+
+impl fmt::Display for MaintainersStats {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if !self.additional.is_empty() {
+            write!(
+                f,
+                "Additional lists dropped: {}.\n",
+                self.additional
+                    .iter()
+                    .map(|p| p.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )?;
+        };
+
+        if !self.missing.is_empty() {
+            write!(f, "Missing lists: {}.\n", self.missing.join(", "))?;
+        };
+
+        Ok(())
+    }
+}
 
 /// Extracted from the MAINTAINERS file in the Linux tree [2]
 #[derive(Serialize, Deserialize, Debug, Default)]
@@ -74,6 +102,10 @@ impl FromStr for MaintainerStatus {
             _ => Err(()),
         }
     }
+}
+
+pub trait MaintainersExt {
+    fn filter_by_list(&mut self, lists: &mut Vec<String>) -> MaintainersStats;
 }
 
 /// Extracted from the MAINTAINERS file in the Linux tree [2]
@@ -277,4 +309,45 @@ pub fn try_read<P: AsRef<Path>>(
     let table = serde_json::from_reader(reader)?;
 
     Ok(Some(table))
+}
+
+impl MaintainersExt for HashMap<String, MaintainerEntry> {
+    fn filter_by_list(&mut self, lists: &mut Vec<String>) -> MaintainersStats {
+        let mut additional_lists = Vec::new();
+        lists.retain(|list_name| {
+            let found = self.iter().any(|(_, maintainer)| {
+                maintainer
+                    .mailing_list
+                    .iter()
+                    .any(|ml| list_name == ml.local_part.as_str())
+            });
+    
+            if !found && !additional_lists.contains(list_name) {
+                additional_lists.push(list_name.into());
+            }
+    
+            found
+        });
+
+        let mut missing_lists = Vec::new();
+        for (_, maintainer) in self.iter() {
+            for ml in &maintainer.mailing_list {
+                let found = lists
+                    .iter()
+                    .any(|list_name| list_name == &ml.local_part);
+    
+                if !found && !missing_lists.contains(&ml.local_part) {
+                    missing_lists.push(ml.local_part.clone());
+                }
+            }
+        }
+        for list in missing_lists.iter() {
+            self.remove(list);
+        }
+
+        MaintainersStats {
+            additional: additional_lists,
+            missing: missing_lists,
+        }
+    }
 }
