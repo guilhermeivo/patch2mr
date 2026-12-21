@@ -16,6 +16,13 @@
 use crate::NameAddr;
 use crate::dataset::common::Record;
 
+#[derive(Debug, serde::Serialize, PartialEq)]
+pub enum EmailType {
+    Patch,
+    Rfc,
+}
+
+
 #[derive(Debug, serde::Serialize)]
 pub struct Email {
     pub file: u32,
@@ -27,8 +34,7 @@ pub struct Email {
 
     pub from: String,
     pub date: i64,
-    pub is_patch: bool,
-    pub is_rfc: bool,
+    pub types: Vec<EmailType>,
     pub version: u16,
 
     /// [ PATCH vX {initial_patchset: u16}/{final_patchset: u16} ]
@@ -97,6 +103,14 @@ pub fn process_meta(
         }
     }
 
+    let mut types = vec![];
+    if is_patch {
+        types.push(EmailType::Patch);
+    }
+    if record.has_rfc_tag(index) {
+        types.push(EmailType::Rfc);
+    }
+
     Ok(Some(Email {
         file: file_id,
         row: row_offset + index as u32,
@@ -107,8 +121,7 @@ pub fn process_meta(
 
         from: record.from(index).map(str::to_owned).unwrap_or_default(),
         date: record.date(index),
-        is_patch,
-        is_rfc: record.has_rfc_tag(index),
+        types,
         version: record.patch_version(index),
         seq: record.patchset_sequence_number(index),
         title: if is_patch { record.title(index).unwrap().to_owned() } else { String::new() },

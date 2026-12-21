@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use super::email::Email;
+use super::email::{Email, EmailType};
 
 use std::collections::HashSet;
 
@@ -36,7 +36,7 @@ pub fn get_patches_by_lists(
     drop(seen);
     let patch_threads: HashSet<String> = patches
         .iter()
-        .filter(|x| x.is_patch)
+        .filter(|x| x.types.contains(&EmailType::Patch))
         .map(|x| x.key.clone())
         .collect();
     patches.retain(|x| patch_threads.contains(&x.key));

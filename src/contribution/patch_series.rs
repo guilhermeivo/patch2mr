@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use super::email::Email;
+use super::email::{Email, EmailType};
 
 use std::collections::HashMap;
 
@@ -63,7 +63,7 @@ pub fn index_patch_series(
     let mut series_of = vec![None; emails.len()];
     let mut series_by_thread: HashMap<String, Vec<usize>> = HashMap::new();
 
-    for (i, email) in emails.iter().enumerate().filter(|(_, e)| e.is_patch) {
+    for (i, email) in emails.iter().enumerate().filter(|(_, e)| e.types.contains(&EmailType::Patch)) {
         let key = email.series_key();
         let s = *series_ix.entry(key).or_insert_with(|| {
             series.push(PatchSeries {
@@ -84,7 +84,7 @@ pub fn index_patch_series(
         series[s].patches.push(i);
 
         // if any patch is for an RFC, it makes the series an RFC
-        series[s].is_rfc |= email.is_rfc;
+        series[s].is_rfc |= email.types.contains(&EmailType::Rfc);
         series[s].date = series[s].date.min(email.date);
 
         series_of[i] = Some(s);
