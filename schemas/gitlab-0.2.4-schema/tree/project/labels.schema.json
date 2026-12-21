@@ -13,7 +13,8 @@
             "type": "integer"
         },
         "group_id": {
-            "type": [ "integer", "null" ]
+            "type": [ "integer", "null" ],
+            "default": null
         },
         "created_at": {
             "type": "string"
@@ -22,22 +23,27 @@
             "type": "string"
         },
         "template": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
         },
         "description": {
-            "type": [ "string", "null" ]
+            "type": [ "string", "null" ],
+            "default": null
         },
         "type": {
-            "type": "string"
+            "type": "string",
+            "default": "ProjectLabel"
         },
         "priorities": {
             "type": "array",
             "items": { 
                 "type": "string"
-            }
+            },
+            "default": []
         },
         "textColor": {
-            "type": "string"
+            "type": "string",
+            "default": "#FFFFFF"
         }
     },
     "required": ["title"]
