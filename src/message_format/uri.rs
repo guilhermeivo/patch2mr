@@ -15,7 +15,6 @@
 
 use std::fmt;
 
-use clap::builder::Str;
 use serde::{Deserialize, Serialize};
 
 pub type UriString = String;
