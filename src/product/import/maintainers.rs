@@ -35,6 +35,7 @@ use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
 use git2::Repository;
+use glob::Pattern;
 
 const MAINTAINERS_FILE: &str = "MAINTAINERS";
 
@@ -43,6 +44,25 @@ pub type MaintainersTable = HashMap<String, MaintainerEntry>;
 pub struct MaintainersStats {
     additional: Vec<String>,
     missing: Vec<String>
+}
+
+#[derive(Default)]
+pub struct FilterListOptions {
+    pub extends: bool,
+}
+
+#[macro_export]
+macro_rules! filter_by_list {
+    ($maintainers:expr, $lists:expr) => {
+        $maintainers.filter_by_list_impl(
+            $lists,
+            $crate::product::import::maintainers::FilterListOptions::default(),
+        )
+    };
+
+    ($maintainers:expr, $lists:expr, $options:expr) => {
+        $maintainers.filter_by_list_impl($lists, $options)
+    };
 }
 
 impl fmt::Display for MaintainersStats {
@@ -105,7 +125,11 @@ impl FromStr for MaintainerStatus {
 }
 
 pub trait MaintainersExt {
-    fn filter_by_list(&mut self, lists: &mut Vec<String>) -> MaintainersStats;
+    fn filter_by_list_impl(
+        &mut self,
+        lists: &mut Vec<String>,
+        options: FilterListOptions
+    ) -> MaintainersStats;
 }
 
 /// Extracted from the MAINTAINERS file in the Linux tree [2]
@@ -312,22 +336,63 @@ pub fn try_read<P: AsRef<Path>>(
 }
 
 impl MaintainersExt for HashMap<String, MaintainerEntry> {
-    fn filter_by_list(&mut self, lists: &mut Vec<String>) -> MaintainersStats {
+    fn filter_by_list_impl(
+        &mut self,
+        lists: &mut Vec<String>,
+        options: FilterListOptions
+    ) -> MaintainersStats {
         let mut additional_lists = Vec::new();
+        let mut extends_lists = Vec::new();
         lists.retain(|list_name| {
-            let found = self.iter().any(|(_, maintainer)| {
+            let found = self.iter().find_map(|(_, maintainer)| {
                 maintainer
                     .mailing_list
                     .iter()
-                    .any(|ml| list_name == ml.local_part.as_str())
+                    .find(|ml| list_name == ml.local_part.as_str())
+                    .map(|_| maintainer)
             });
     
-            if !found && !additional_lists.contains(list_name) {
+            if found.is_none() && !additional_lists.contains(list_name) {
                 additional_lists.push(list_name.into());
             }
+
+            if options.extends {
+                if let Some(maintainer) = found {
+                    for m in self.values() {
+                        if m.name == maintainer.name {
+                            continue;
+                        }
+                        for m_file in &m.files {
+                            let m_file = m_file.to_str().unwrap();
+                            let m_pattern = Pattern::new(&m_file).unwrap();
     
-            found
+                            for file in &maintainer.files {
+                                if !m_pattern.matches(&file.to_str().unwrap()) {
+                                    continue;
+                                }
+    
+                                for addr_spec in &m.mailing_list {
+                                    let list = &addr_spec.local_part;
+                                    if !extends_lists.contains(list) {
+                                        extends_lists.push(list.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+    
+            found.is_some()
         });
+
+        if options.extends {
+            for list in extends_lists {
+                if !lists.contains(&list) {
+                    lists.push(list);
+                }
+            }
+        }
 
         let mut missing_lists = Vec::new();
         for (_, maintainer) in self.iter() {
