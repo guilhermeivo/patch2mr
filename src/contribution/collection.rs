@@ -26,3 +26,14 @@ pub struct Collection<'a> {
     pub revision_index: &'a Revision,
     pub bodies: &'a HashMap<(u32, u32), String>
 }
+
+impl<'a> Collection<'a> {
+    pub fn new(
+        emails: &'a [Email],
+        series: &'a [PatchSeries],
+        revision_index: &'a Revision,
+        bodies: &'a HashMap<(u32, u32), String>
+    ) -> Self {
+        Self { emails, series, revision_index, bodies }
+    }
+}
