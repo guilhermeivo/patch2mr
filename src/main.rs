@@ -1,0 +1,120 @@
+// Copyright (C) 2026  Guilherme Ivo bozi
+//
+// This program is free software: you can redistribute it and/or modify it under
+// the terms of the GNU General Public License as published by the Free Software
+// Foundation, either version 3 of the License, or (at your option) any later
+// version.
+//
+// This program is distributed in the hope that it will be useful, but WITHOUT
+// ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+// FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more
+// details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+mod common;
+mod contribution;
+mod git;
+mod message_format;
+mod schema;
+mod dataset;
+mod product;
+
+use crate::product::import::maintainers::{MaintainersExt, FilterListOptions};
+use crate::dataset::lkml5ws;
+use crate::product::import::maintainers;
+use crate::message_format::address::NameAddr;
+
+use glob::glob;
+use std::path::{Path, PathBuf};
+use std::fs;
+
+pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
+
+use clap::{ArgAction, Parser};
+
+#[derive(Parser, Debug)]
+#[command(version, about, long_about = None)]
+struct Args {
+    /// Glob to search email lists
+    /// 
+    /// Examples: "*", "nova-gpu", "linux-iio"
+    #[arg(short, long, default_value_t = "*".to_string())]
+    list: String,
+
+    #[arg(long, action = ArgAction::SetTrue, default_value_t = false)]
+    verbose: bool,
+
+    #[arg(short, long, default_value = "dist")]
+    dist: PathBuf,
+
+    #[arg(long, default_value = "/LKML5Ws/")]
+    dataset: PathBuf,
+}
+
+fn list_name_parser(path_list: &Path) -> Option<&str> {
+    path_list
+        .parent()
+        .and_then(|p| p.to_str())
+        .and_then(|s| s.split_once("list="))
+        .map(|(_, name)| name.trim())
+}
+
+fn init_dist_dir(dir: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
+    std::fs::create_dir_all(&dir)?;
+    fs::write(dir.join(".gitignore"), "# Created by self;\n\
+        *\n\
+        ")?;
+    std::fs::create_dir_all(&dir.join("mirror.git"))?;
+    std::fs::create_dir_all(&dir.join("repo.git"))?;
+    std::fs::create_dir_all(&dir.join("upstream.git"))?;
+    Ok(dir)
+}
+
+fn main() -> Result<(), BoxError> {
+    let args = Args::parse();
+    
+    let dist_dir = init_dist_dir(&args.dist)
+        .map_err(|err| err.to_string())?;
+
+    let dataset_dir = &args.dataset;
+
+    // searches for and selects the lists that are compatible with the
+    // repository
+    let mut maintainers_table = match maintainers::try_read(&dist_dir)
+        .map_err(|err| err.to_string())?
+    {
+        Some(table) => {
+            println!("Loading already-generated maintainer files...");
+            table
+        }
+        None => {
+            let table = maintainers::process("/home/lk_dev/linux")
+                .map_err(|err| err.to_string())?;
+            maintainers::save(&dist_dir, &table)
+                .map_err(|err| err.to_string())?;
+            table
+        }
+    };
+
+    // NOTE: For instance, the names in the MAINTAINERS file do not always match
+    // those on lore.kernel.org, and its entries are often broken. Notably, the
+    // linux-next Git tree includes a Next/Trees file that maps names to Git
+    // URIs; while its naming also differs, the entries are much more
+    // consistent.
+    // Example: linux-kernel (MAINTAINERS), lkml (lore), origin (Next/Trees)
+    let glob_path = lkml5ws::glob_format_lists(&dataset_dir, &args.list);
+    let mut paths: Vec<String> = glob(&glob_path.to_string_lossy())?
+        .filter_map(|p| list_name_parser(&p.ok()?).map(str::to_owned))
+        .collect();
+    let stats = filter_by_list!(
+        maintainers_table, &mut paths, FilterListOptions {
+            extends: false
+        }
+    );
+    
+    if args.verbose { println!("{stats}"); };
+
+    Ok(())
+}
