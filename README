@@ -1,2 +1,16 @@
 patch2mr
 ========
+
+Running the Tool
+----------------
+
+To run the tool, compile the binary in release mode and execute it directly:
+
+    cargo build --release
+    ./target/release/patch2mr --help                                         (1)
+
+License
+-------
+
+Distributed under the GPLv3.0-or-later license. See the COPYING file for more
+details.
