@@ -90,7 +90,7 @@ fn main() -> Result<(), BoxError> {
             table
         }
         None => {
-            let table = maintainers::process("/home/lk_dev/linux")
+            let table = maintainers::process(args.dist.join("upstream.git"))
                 .map_err(|err| err.to_string())?;
             maintainers::save(&dist_dir, &table)
                 .map_err(|err| err.to_string())?;
