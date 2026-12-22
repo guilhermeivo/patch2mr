@@ -195,9 +195,7 @@ impl<'a> SeriesView<'a> {
     }
 
     pub fn iter(&self) -> impl Iterator<Item = &'a Email> {
-        self.series.patches
-            .iter()
-            .map(|&patch_index| &self.collection.emails[patch_index.as_usize()])
+        self.iter_all()
             .filter(|patch| {
                 let buffer = self.collection.bodies
                     .get(&(patch.file, patch.row))
@@ -206,6 +204,16 @@ impl<'a> SeriesView<'a> {
         
                 Diff::from_buffer(buffer.as_bytes()).is_ok()
             })
+    }
+
+    pub fn iter_all(&self) -> impl Iterator<Item = &'a Email> {
+        self.series.patches
+            .iter()
+            .map(|&patch_index| &self.collection.emails[patch_index.as_usize()])
+    }
+
+    pub fn len_all(&self) -> usize {
+        self.iter_all().count()
     }
 
     pub fn date(&self) -> i64 {
@@ -217,17 +225,6 @@ impl<'a> SeriesView<'a> {
     }
 
     pub fn len(&self) -> usize {
-        self.series.patches
-            .iter()
-            .map(|&patch_index| &self.collection.emails[patch_index.as_usize()])
-            .filter(|patch| {
-                let buffer = self.collection.bodies
-                    .get(&(patch.file, patch.row))
-                    .map(String::as_str)
-                    .unwrap_or("");
-        
-                Diff::from_buffer(buffer.as_bytes()).is_ok()
-            })
-            .count()
+        self.iter().count()
     }
 }
