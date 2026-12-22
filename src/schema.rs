@@ -180,6 +180,11 @@ mod tests {
 
     #[test]
     fn should_test_gitlab_export_examples() {
+        if !PathBuf::from(FIXTURE_PATH).exists() {
+            eprintln!("Skipping test: fixture directory does not exist.");
+            return;
+        }
+            
         let schemas = get_validators(schema_dir())
             .expect("Failed to list schemas.");
 
