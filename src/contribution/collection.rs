@@ -19,6 +19,7 @@ use super::email::Email;
 
 use std::collections::HashMap;
 
+ #[derive(Debug)]
 pub struct Collection<'a> {
     pub emails: &'a [Email],
     pub series: &'a [PatchSeries],

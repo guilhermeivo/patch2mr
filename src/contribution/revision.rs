@@ -85,4 +85,12 @@ impl Revisions {
         
         Self(revisions)
     }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Revision> {
+        self.0.iter()
+    }
+
+    pub fn chunks(&self, size: usize) -> impl Iterator<Item = &[Revision]> {
+        self.0.chunks(size)
+    }
 }

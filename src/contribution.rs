@@ -62,10 +62,11 @@ mod collection;
 
 use patch_series::PatchSeries;
 use email::Email;
-use collection::Collection;
+pub use collection::Collection;
 
 use git2::Diff;
 
+ #[derive(Debug)]
 pub struct Contribution<'a> {
     collection: &'a Collection<'a>,
 }
@@ -106,6 +107,10 @@ impl<'a> Contribution<'a> {
         self.collection.revision_index
             .iter()
             .map(|&series_index| self.series_view(series_index.as_usize()))
+    }
+
+    pub fn len_versions(&self) -> usize {
+        self.collection.revision_index.indices.len()
     }
 
     pub fn version(
@@ -205,5 +210,24 @@ impl<'a> SeriesView<'a> {
 
     pub fn date(&self) -> i64 {
         self.series.date
+    }
+
+    pub fn get_version(&self) -> u16 {
+        self.series.version
+    }
+
+    pub fn len(&self) -> usize {
+        self.series.patches
+            .iter()
+            .map(|&patch_index| &self.collection.emails[patch_index.as_usize()])
+            .filter(|patch| {
+                let buffer = self.collection.bodies
+                    .get(&(patch.file, patch.row))
+                    .map(String::as_str)
+                    .unwrap_or("");
+        
+                Diff::from_buffer(buffer.as_bytes()).is_ok()
+            })
+            .count()
     }
 }
