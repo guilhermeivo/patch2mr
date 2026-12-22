@@ -1,6 +1,9 @@
 patch2mr
 ========
 
+> This project is being developed as part of my journey learning Rust. The code
+> and architecture may evolve as I gain more experience with the language. [1]
+
 Running the Tool
 ----------------
 
@@ -14,3 +17,5 @@ License
 
 Distributed under the GPLv3.0-or-later license. See the COPYING file for more
 details.
+
+[1] https://doc.rust-lang.org/book/
