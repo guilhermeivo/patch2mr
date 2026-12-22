@@ -133,6 +133,7 @@ impl Exporter for ConsoleExporter {
         
         use std::io::Write;
 
+        // TODO: This could be done outside the critical zone
         let stdout = std::io::stdout();
         let mut stdout = stdout.lock();
 
