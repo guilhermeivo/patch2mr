@@ -160,7 +160,7 @@ impl<'a> Contribution<'a> {
         Ok(iter)
     }
 
-    pub fn body(&self, patch: &Email) -> Option<&str> {
+    pub fn body(&self, patch: &Email) -> &str {
         let raw_patch = self.collection.bodies
             .get(&(patch.file, patch.row))
             .map(String::as_str)
@@ -170,12 +170,11 @@ impl<'a> Contribution<'a> {
             .split_once("\n---\n")
             .unwrap_or((raw_patch, ""));
 
-        Some(header_and_msg)
+        header_and_msg
     }
 
     pub fn body_html(&self, patch: &Email) -> String {
         self.body(patch)
-            .unwrap_or("")
             .replace('\n', "<br/>")
     }
 }
