@@ -18,7 +18,7 @@ use crate::contribution::Contribution;
 pub trait Exporter {
     type Error;
 
-    fn init(&self) -> Result<(), Self::Error> {
+    fn init(&mut self) -> Result<(), Self::Error> {
         Ok(())
     }
 
