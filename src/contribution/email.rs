@@ -16,6 +16,8 @@
 use crate::NameAddr;
 use crate::dataset::common::Record;
 
+use std::fmt::Write;
+
 #[derive(Debug, serde::Serialize, PartialEq)]
 pub enum EmailType {
     Patch,
@@ -54,6 +56,23 @@ impl Email {
             .collect::<Vec<_>>()
             .join(" ")
             .to_lowercase()
+    }
+
+    pub fn prefix(&self) -> String {
+        let mut prefix_ = String::new();
+        if self.types.contains(&EmailType::Patch) {
+            write!(prefix_, "[PATCH v{}", self.version).unwrap();
+
+            let seq = self.seq.unwrap_or((0, 0));
+            if seq.1 > 0 {
+                let width = seq.1.to_string().len();
+                write!(prefix_, " {:0width$}/{:0width$}", seq.0, seq.1).unwrap();
+            };
+        }
+        if self.types.contains(&EmailType::Patch) {
+            write!(prefix_, "]").unwrap();
+        }
+        prefix_
     }
 
     pub fn revision_key(&self) -> (String, String) {(
