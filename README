@@ -10,7 +10,7 @@ patch2mr
 ╔══════════════╕   ◆ series        │    MAINTAINERS + Next/Trees           ╎ merge request ╎
 ║ mailing list │ → ◆ revisions     │                                       ╰╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╯
 ╙──────────────┘   ◆ contributions │ ↘ ┌────────────────┐   ┌────────────┐  base_commit     
- LKML5Ws, …        ◇ pulls         │   │ patch ↔ commit │ → │ patch flow │ ————————╯        
+ LKML5Ws [2], …    ◇ pulls         │   │ patch ↔ commit │ → │ patch flow │ ————————╯        
                    ┖───────────────┘   └────────────────┘   └────────────┘                  
                                         kernel.git           pulls                          
 
@@ -31,3 +31,9 @@ Distributed under the GPLv3.0-or-later license. See the COPYING file for more
 details.
 
 [1] https://doc.rust-lang.org/book/
+[2] LKML5Ws: The What, When, Who, Where, and Why in the Linux Kernel Mailing
+    Lists - A Columnar Dataset
+    Rafael Passos, Arthur Pilone, David Tadokoro, Laura Arakaki and Paulo
+    Meirelles
+    Dataset, version 1.0.0
+    https://zenodo.org/records/17567225
