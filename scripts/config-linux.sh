@@ -17,12 +17,15 @@ fi
 
 cd "${DIST_DIR}/upstream.git"
 
-# linux-next
-REFS_LINUX_NEXT="refs/heads/trees/linux-next/master"
+add_tree() {
+    git remote add --no-tags "$1" "$2"
+    git config "remote.$1.fetch" "+refs/heads/$3:refs/heads/trees/$1/$3"
+}
 
-if ! git show-ref --verify --quiet "${REFS_LINUX_NEXT}"; then
-    git remote add --no-tags linux-next https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git
-    git config remote.linux-next.fetch '+refs/heads/master:${REFS_LINUX_NEXT}'
+# linux-next
+if ! git show-ref --verify --quiet "refs/heads/trees/linux-next/master"; then
+    add_tree linux-next https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git master
+
     git config --add remote.linux-next.fetch '+refs/tags/next-*:refs/tags/next-*'
     git fetch linux-next
 fi
