@@ -99,8 +99,10 @@ fn process_maintainers_str<T: Role>(
         if let Some(next_line) = lines.peek() {
             // maintainer's title section
             // it could be the first section, or the start of a new one
-            if !is_section_entry(&line) && is_section_entry(&next_line)
-            {
+            if !is_section_entry(&line) && is_section_entry(&next_line) {
+                // TODO: TODO: MAINTAINERS entry names may change over time.
+                // Consider also comparing mailing list names, Git tree names,
+                // etc.
                 actual_key = Some(slugify(&line));
                 let actual_maintainer = maintainers
                     .entry(actual_key.clone().unwrap())
