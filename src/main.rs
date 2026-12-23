@@ -30,10 +30,32 @@ use std::path::{Path, PathBuf};
 use std::fs;
 
 use git2::Repository;
+use serde::{Serialize, Deserialize};
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
 use clap::{ArgAction, Parser};
+
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq)]
+pub enum TreeRole {
+    /// Linus's tree
+    Mainline,
+
+    /// fixes for the current cycle (fixes, for-current...)
+    Current,
+
+    /// development of the next loop (for-next, *-next...)
+    Next,
+
+    /// linux-next and the like
+    Integration,
+
+    Stable,
+
+    #[default]
+    Unknown,
+}
+impl maintainers::Role for TreeRole {}
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -83,9 +105,9 @@ fn main() -> Result<(), BoxError> {
 
     // searches for and selects the lists that are compatible with the
     // repository
-    let mut maintainers_table = match maintainers::try_read(&dist_dir)
-        .map_err(|err| err.to_string())?
-    {
+    let mut maintainers_table = match maintainers::try_read::<&Path, TreeRole>(
+        dist_dir
+    ).map_err(|err| err.to_string())? {
         Some(table) => {
             println!("Loading already-generated maintainer files...");
             table

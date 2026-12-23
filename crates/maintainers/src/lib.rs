@@ -14,6 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 mod parser;
+mod model;
 
 pub use parser::maintainers_dir;
 pub use parser::process_blobs;
@@ -23,3 +24,4 @@ pub use parser::MaintainersExt;
 pub use parser::FilterListOptions;
 pub use parser::try_read;
 pub use parser::save;
+pub use model::Role;
