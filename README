@@ -16,13 +16,35 @@ patch2mr
 
 kernel.git (linus, linux-next, trees, snapshots)
 
+Setting up the configuration (Linux kernel example)
+---------------------------------------------------
+
+An initial Git repository is required as the starting point for this process.
+The Linux kernel repository is a good example because it introduces additional
+complexity, particularly through files such as Next/Trees, allowing the process
+to account for more complex scenarios.
+
+For now, only upstream trees will be considered. It may also be worth
+investigating the -history trees to determine whether they should be included in
+the process.
+
+One important consideration is that the linux-next repository removes older
+references over time, retaining only a limited history of a few months.
+
+The initial setup can be performed using:
+
+    ./scripts/config-linux.sh                                                (1)
+
+Initially, the process will rely on the following files: MAINTAINERS and
+Next/Trees.
+
 Running the Tool
 ----------------
 
 To run the tool, compile the binary in release mode and execute it directly:
 
     cargo build --release
-    ./target/release/patch2mr --help                                         (1)
+    ./target/release/patch2mr --help                                         (2)
 
 License
 -------
