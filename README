@@ -4,6 +4,18 @@ patch2mr
 > This project is being developed as part of my journey learning Rust. The code
 > and architecture may evolve as I gain more experience with the language. [1]
 
+                    ingest             ┌────────────────────────┐                           
+                   ┎───────────────┐   │     patch ↔ tree       │ —————————————————╮        
+                   ◆ patches       │ ↗ └────────────────────────┘          ╭╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╮
+╔══════════════╕   ◆ series        │    MAINTAINERS + Next/Trees           ╎ merge request ╎
+║ mailing list │ → ◆ revisions     │                                       ╰╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╯
+╙──────────────┘   ◆ contributions │ ↘ ┌────────────────┐   ┌────────────┐  base_commit     
+ LKML5Ws, …        ◇ pulls         │   │ patch ↔ commit │ → │ patch flow │ ————————╯        
+                   ┖───────────────┘   └────────────────┘   └────────────┘                  
+                                        kernel.git           pulls                          
+
+kernel.git (linus, linux-next, trees, snapshots)
+
 Running the Tool
 ----------------
 
