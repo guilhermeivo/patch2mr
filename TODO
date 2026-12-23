@@ -1,0 +1,5 @@
+TODO
+====
+
+- Add tests for the maintainers crate to validate lookups in the MAINTAINERS
+file. A Linux kernel tree fixture is already available in tests/fixtures.
