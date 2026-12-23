@@ -21,7 +21,7 @@ jobs:
       - run: rustup --version
 
       - name: Run tests
-        run: cargo test --all-targets
+        run: cargo test --all-targets --workspace
 
   docs:
     name: Docs
@@ -32,7 +32,7 @@ jobs:
 
       - name: Build documentation
         run: |
-          cargo doc --no-deps
+          cargo doc --no-deps --workspace
           mv target/doc/patch2mr target/doc/_
 
       - name: Replace crate name in documentation
