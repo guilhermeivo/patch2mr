@@ -114,6 +114,12 @@ fn main() -> Result<(), BoxError> {
         }
         None => {
             let path = &args.dist.join("upstream.git");
+
+            // TODO: analyze the Next/Trees file, adding more information to
+            // maintainers.json
+            // git tag -l 'next-*'
+            // git cat-file -p "$tag:Next/Trees" | tail -n +4
+
             let table = match Repository::open(&path) {
                 Ok(repo) => {
                     let versions = file_versions(&repo, maintainers_dir())?;
