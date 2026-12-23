@@ -1,0 +1,11 @@
+Test Fixtures
+=============
+
+This directory contains test fixtures sourced from external projects.
+
+The MAINTAINERS file was obtained from the official Linux kernel repository
+(https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git), from
+version v7.5-rc1, commit 204d9a62039b78714199e4e77b03d07618af1f3e.
+
+These files are included solely for testing purposes. Their original provenance
+and applicable licensing terms are retained.

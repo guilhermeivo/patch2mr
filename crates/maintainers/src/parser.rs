@@ -25,8 +25,6 @@
 use rfc::message_format::address::{AddrSpec, NameAddr};
 use rfc::uri::{UriString, Uri};
 
-use crate::git::history::file_versions;
-
 use std::fmt;
 use std::collections::HashMap;
 use std::fs;
@@ -35,10 +33,14 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
 use serde::{Deserialize, Serialize};
-use git2::Repository;
+use git2::{Oid, Repository};
 use glob::Pattern;
 
 const MAINTAINERS_FILE: &str = "MAINTAINERS";
+
+pub fn maintainers_dir<'a>() -> &'a str {
+    &MAINTAINERS_FILE
+}
 
 pub type MaintainersTable = HashMap<String, MaintainerEntry>;
 
@@ -266,8 +268,7 @@ fn process_maintainers_str(
     Ok(())
 }
 
-#[allow(dead_code)]
-pub fn process_without_version<P: AsRef<Path>>(
+pub fn process_path<P: AsRef<Path>>(
     path: P
 ) -> Result<MaintainersTable, Box<dyn std::error::Error>> {
     let mut path: PathBuf = path.as_ref().to_path_buf();
@@ -282,26 +283,18 @@ pub fn process_without_version<P: AsRef<Path>>(
     Ok(table)
 }
 
-#[allow(dead_code)]
-pub fn process<P: AsRef<Path>>(
-    path: P
+pub fn process_blobs(
+    repo: &Repository,
+    blobs: Vec<Oid>
 ) -> Result<MaintainersTable, Box<dyn std::error::Error>> {
-    let table = match Repository::open(&path) {
-        Ok(repo) => {
-            let versions = file_versions(&repo, MAINTAINERS_FILE)?;
-        
-            let mut table = MaintainersTable::new();
-            for v in &versions {
-                let blob = repo.find_blob(v.blob)?;
-                let text = String::from_utf8_lossy(blob.content());
-        
-                process_maintainers_str(&mut table, &text)?;
-            }
+    let mut table = MaintainersTable::new();
 
-            table
-        },
-        Err(_) => process_without_version(path)?,
-    };
+    for blob in &blobs {
+        let blob = repo.find_blob(*blob)?;
+        let text = String::from_utf8_lossy(blob.content());
+    
+        process_maintainers_str(&mut table, &text)?;
+    }
 
     Ok(table)
 }

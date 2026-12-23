@@ -14,7 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 pub mod console;
-pub mod import;
+
 mod r#trait;
 
 pub use r#trait::Exporter;

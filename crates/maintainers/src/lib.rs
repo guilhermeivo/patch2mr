@@ -13,4 +13,13 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-pub mod maintainers;
+mod parser;
+
+pub use parser::maintainers_dir;
+pub use parser::process_blobs;
+pub use parser::process_path;
+
+pub use parser::MaintainersExt;
+pub use parser::FilterListOptions;
+pub use parser::try_read;
+pub use parser::save;

@@ -17,6 +17,7 @@ serde = "1.0.230"
 serde_json = "1.0"
 sha1 = "0.11.0"
 
+maintainers = { path = "crates/maintainers" }
 rfc = { path = "crates/rfc" }
 # ...
 
@@ -32,7 +33,9 @@ rayon = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha1 = { workspace = true }
-rfc = { path = "crates/rfc" }
+
+rfc = { workspace = true }
+maintainers = { workspace = true }
 
 [profile.release]
 opt-level = 3

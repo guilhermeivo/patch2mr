@@ -1249,6 +1249,13 @@ dependencies = [
 [[package]]
 name = "maintainers"
 version = "0.1.0"
+dependencies = [
+ "git2",
+ "glob",
+ "rfc",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "memchr"
@@ -1450,6 +1457,7 @@ dependencies = [
  "git2",
  "glob",
  "jsonschema",
+ "maintainers",
  "parquet",
  "rayon",
  "rfc",

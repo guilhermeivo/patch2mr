@@ -20,13 +20,16 @@ mod schema;
 mod dataset;
 mod product;
 
-use crate::product::import::maintainers::{MaintainersExt, FilterListOptions};
+use maintainers::{maintainers_dir, MaintainersExt, FilterListOptions};
+
 use crate::dataset::lkml5ws;
-use crate::product::import::maintainers;
+use crate::git::history::file_versions;
 
 use glob::glob;
 use std::path::{Path, PathBuf};
 use std::fs;
+
+use git2::Repository;
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -88,8 +91,16 @@ fn main() -> Result<(), BoxError> {
             table
         }
         None => {
-            let table = maintainers::process(args.dist.join("upstream.git"))
-                .map_err(|err| err.to_string())?;
+            let path = &args.dist.join("upstream.git");
+            let table = match Repository::open(&path) {
+                Ok(repo) => {
+                    let versions = file_versions(&repo, maintainers_dir())?;
+                    let blobs = versions.iter().map(|v| v.blob).collect();
+
+                    maintainers::process_blobs(&repo, blobs)
+                },
+                Err(_) => maintainers::process_path(path),
+            }.map_err(|err| err.to_string())?;
             maintainers::save(&dist_dir, &table)
                 .map_err(|err| err.to_string())?;
             table
@@ -106,7 +117,7 @@ fn main() -> Result<(), BoxError> {
     let mut paths: Vec<String> = glob(&glob_path.to_string_lossy())?
         .filter_map(|p| list_name_parser(&p.ok()?).map(str::to_owned))
         .collect();
-    let stats = filter_by_list!(
+    let stats = maintainers::filter_by_list!(
         maintainers_table, &mut paths, FilterListOptions {
             extends: false
         }
