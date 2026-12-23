@@ -13,7 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use crate::NameAddr;
+use rfc::message_format::address::NameAddr;
+
 use crate::dataset::common::Record;
 
 use std::fmt::Write;

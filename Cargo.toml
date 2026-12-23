@@ -4,7 +4,7 @@ license = "GPLv3.0-or-later"
 version = "0.1.0"
 edition = "2024"
 
-[dependencies]
+[workspace.dependencies]
 arrow-array = "60.2.0"
 chrono = "0.4.46"
 clap = { version = "4.6.10", features = ["derive"] }
@@ -17,7 +17,28 @@ serde = "1.0.230"
 serde_json = "1.0"
 sha1 = "0.11.0"
 
+rfc = { path = "crates/rfc" }
+# ...
+
+[dependencies]
+arrow-array = { workspace = true }
+chrono = { workspace = true }
+clap = { workspace = true }
+git2 = { workspace = true }
+glob = { workspace = true }
+jsonschema = { workspace = true }
+parquet = { workspace = true }
+rayon = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha1 = { workspace = true }
+rfc = { path = "crates/rfc" }
+
 [profile.release]
 opt-level = 3
 debug = false
 panic = "abort"
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]

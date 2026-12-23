@@ -16,7 +16,6 @@
 mod common;
 mod contribution;
 mod git;
-mod message_format;
 mod schema;
 mod dataset;
 mod product;
@@ -24,7 +23,6 @@ mod product;
 use crate::product::import::maintainers::{MaintainersExt, FilterListOptions};
 use crate::dataset::lkml5ws;
 use crate::product::import::maintainers;
-use crate::message_format::address::NameAddr;
 
 use glob::glob;
 use std::path::{Path, PathBuf};

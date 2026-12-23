@@ -1247,6 +1247,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "maintainers"
+version = "0.1.0"
+
+[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1448,6 +1452,7 @@ dependencies = [
  "jsonschema",
  "parquet",
  "rayon",
+ "rfc",
  "serde",
  "serde_json",
  "sha1",
@@ -1642,6 +1647,13 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "rfc"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

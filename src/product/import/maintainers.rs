@@ -22,8 +22,9 @@
 //! Link: <https://docs.kernel.org/process/maintainers.html> [1]
 //! Link: <https://www.kernel.org/doc/linux/MAINTAINERS> [2]
 
-use crate::message_format::address::{AddrSpec, NameAddr};
-use crate::message_format::uri::{UriString, Uri};
+use rfc::message_format::address::{AddrSpec, NameAddr};
+use rfc::uri::{UriString, Uri};
+
 use crate::git::history::file_versions;
 
 use std::fmt;
