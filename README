@@ -47,7 +47,7 @@ To run the tool, compile the binary in release mode and execute it directly:
     ./target/release/patch2mr --help                                         (2)
 
 License
--------
+=======
 
 Distributed under the GPLv3.0-or-later license. See the COPYING file for more
 details.
