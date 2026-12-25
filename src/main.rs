@@ -25,14 +25,22 @@ use maintainers::{maintainers_dir, MaintainersExt, FilterListOptions};
 use crate::dataset::lkml5ws;
 use crate::git::history::file_versions;
 
-use glob::glob;
 use std::path::{Path, PathBuf};
 use std::fs;
 
+use glob::glob;
 use git2::Repository;
 use serde::{Serialize, Deserialize};
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
+
+macro_rules! verbose {
+    ($flag:expr, $($arg:tt)*) => {
+        if $flag {
+            println!($($arg)*);
+        }
+    };
+}
 
 use clap::{ArgAction, Parser};
 
@@ -97,11 +105,14 @@ fn init_dist_dir(dir: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
 
 fn main() -> Result<(), BoxError> {
     let args = Args::parse();
-    
+
     let dist_dir = init_dist_dir(&args.dist)
         .map_err(|err| err.to_string())?;
 
     let dataset_dir = &args.dataset;
+
+    verbose!(args.verbose, "Using distribution directory: {}", dist_dir.display());
+    verbose!(args.verbose, "Using dataset directory: {}", dataset_dir.display());
 
     // searches for and selects the lists that are compatible with the
     // repository
@@ -109,10 +120,12 @@ fn main() -> Result<(), BoxError> {
         dist_dir
     ).map_err(|err| err.to_string())? {
         Some(table) => {
-            println!("Loading already-generated maintainer files...");
+            verbose!(args.verbose, "Loading already-generated maintainer files...");
             table
         }
         None => {
+            verbose!(args.verbose, "Generating maintainer files for reuse...");
+
             let path = &args.dist.join("upstream.git");
 
             // TODO: analyze the Next/Trees file, adding more information to
@@ -150,8 +163,9 @@ fn main() -> Result<(), BoxError> {
             extends: false
         }
     );
-    
-    if args.verbose { println!("{stats}"); };
+
+    verbose!(args.verbose, "{}", stats);
+    verbose!(args.verbose, "Selected {} mailing lists.", paths.len());
 
     Ok(())
 }
