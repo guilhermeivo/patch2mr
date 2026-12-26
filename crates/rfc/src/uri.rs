@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::fmt;
+use std::fmt::{self, write};
 
 use serde::{Deserialize, Serialize};
 
@@ -128,10 +128,24 @@ impl Uri {
 
 impl fmt::Display for Uri {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f, "{}://{}/{}?{}#{}",
-            self.scheme, self.authority, self.path, self.query, self.authority
-        )
+        if !self.scheme.is_empty() {
+            write!(f, "{}://", self.scheme)?;
+        }
+        write!(f, "{}", self.authority)?;
+        if !self.path.is_empty() ||
+           !self.query.is_empty() ||
+           !self.fragment.is_empty()
+        {
+            write!(f, "/")?;
+        }
+        write!(f, "{}", self.path)?;
+        if !self.query.is_empty() {
+            write!(f, "?{}", self.query)?;
+        }
+        if !self.fragment.is_empty() {
+            write!(f, "#{}", self.fragment)?;
+        }
+        write!(f, "")
     }
 }
 
