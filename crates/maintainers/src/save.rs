@@ -18,6 +18,8 @@ use super::model::{
     MaintainersTable,
 };
 
+use std::fs::File;
+use std::io::{BufWriter, Write};
 use std::path::Path;
 
 pub trait TableSaver<T: Role> {
@@ -46,8 +48,39 @@ impl<'a, T: Role> TableSaver<T> for JsonSaver<'a> {
         } else {
             serde_json::to_string(&table.0)
         };
-        std::fs::write(output_path, json_string?)?;
+        std::fs::write(&output_path, json_string?)?;
 
+        Ok(())
+    }
+}
+
+// MAINTAINERS
+pub struct MaintainersSaver<'a> {
+    pub output: &'a Path,
+}
+
+impl<'a, T: Role> TableSaver<T> for MaintainersSaver<'a> {
+    fn save(
+        &self,
+        table: &MaintainersTable<T>
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let mut by_key: Vec<_> = table.0.iter().collect();
+        by_key.sort_by_key(|&(k, _)| k);
+
+        let mut output_path = self.output.to_path_buf();
+        output_path.push("MAINTAINERS");
+
+        let file = File::create(output_path)?;
+        let mut writer = BufWriter::new(file);
+
+        writeln!(writer, "Maintainers List\n\
+            ----------------\n")?;
+
+        for (_, maintainer) in by_key.iter() {
+            writeln!(writer, "{}", maintainer)?;
+        }
+
+        writer.flush()?;
         Ok(())
     }
 }

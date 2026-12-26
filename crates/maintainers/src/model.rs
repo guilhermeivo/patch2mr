@@ -108,6 +108,18 @@ impl FromStr for MaintainerStatus {
     }
 }
 
+impl fmt::Display for MaintainerStatus {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MaintainerStatus::Supported => write!(f, "supported"),
+            MaintainerStatus::Maintained => write!(f, "maintained"),
+            MaintainerStatus::OddFixes => write!(f, "oddfixes"),
+            MaintainerStatus::Orphan => write!(f, "orphan"),
+            MaintainerStatus::Obsolete => write!(f, "obsolete"),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct FilePattern(String);
 
@@ -266,5 +278,56 @@ impl<T: Role> MaintainerEntry<T> {
             },
             _ => {}
         }
+    }
+}
+
+impl<T: Role> fmt::Display for MaintainerEntry<T> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "{}", self.name)?;
+        for mail in self.mail.iter() {
+            writeln!(f, "M: {}", mail)?;
+        }
+        for reviewer in self.reviewer.iter() {
+            writeln!(f, "R: {}", reviewer)?;
+        }
+        for mailing_list in self.mailing_list.iter() {
+            write!(f, "L: {}", mailing_list.addr)?;
+            if let Some(note) = &mailing_list.note {
+                if !note.is_empty() {
+                    write!(f, " ({})", note)?;
+                }
+            };
+            writeln!(f, "")?;
+        }
+        writeln!(f, "S: {}", self.status)?;
+        for webpage in self.webpage.iter() {
+            writeln!(f, "W: {}", webpage)?;
+        }
+        if let Some(patchwork) = &self.patchwork {
+            writeln!(f, "Q: {}", patchwork)?;
+        }
+        if let Some(bugs) = &self.bugs {
+            writeln!(f, "B: {}", bugs)?;
+        }
+        if let Some(chat) = &self.chat {
+            writeln!(f, "C: {}", chat)?;
+        }
+        if let Some(documentation) = &self.documentation {
+            writeln!(f, "P: {}", documentation)?;
+        }
+        for scm in self.scm.iter() {
+            write!(f, "T: {}", scm.uri)?;
+            if let Some(branch) = &scm.branch {
+                write!(f, "#{}", branch)?;
+            }
+            writeln!(f, "")?;
+        }
+        for files in self.files.iter() {
+            writeln!(f, "F: {}", files.0)?;
+        }
+        for exclude in self.exclude_files.iter() {
+            writeln!(f, "X: {}", exclude.0)?;
+        }
+        write!(f, "")
     }
 }

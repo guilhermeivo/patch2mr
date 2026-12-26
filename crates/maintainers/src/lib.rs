@@ -24,4 +24,4 @@ pub use parser::process_path;
 pub use parser::FilterListOptions;
 pub use parser::try_read;
 pub use model::Role;
-pub use save::{TableSaver, JsonSaver};
+pub use save::{TableSaver, JsonSaver, MaintainersSaver};
