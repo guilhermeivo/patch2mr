@@ -15,13 +15,13 @@
 
 mod parser;
 mod model;
+mod save;
 
 pub use parser::maintainers_dir;
 pub use parser::process_blobs;
 pub use parser::process_path;
 
-pub use parser::MaintainersExt;
 pub use parser::FilterListOptions;
 pub use parser::try_read;
-pub use parser::save;
 pub use model::Role;
+pub use save::{TableSaver, JsonSaver};

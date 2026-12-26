@@ -20,7 +20,7 @@ mod schema;
 mod dataset;
 mod product;
 
-use maintainers::{maintainers_dir, MaintainersExt, FilterListOptions};
+use maintainers::{FilterListOptions, JsonSaver, maintainers_dir};
 
 use crate::dataset::lkml5ws;
 use crate::git::history::file_versions;
@@ -142,8 +142,10 @@ fn main() -> Result<(), BoxError> {
                 },
                 Err(_) => maintainers::process_path(path),
             }.map_err(|err| err.to_string())?;
-            maintainers::save(&dist_dir, &table)
-                .map_err(|err| err.to_string())?;
+
+            let json_options = JsonSaver { output: dist_dir, pretty: false };
+            table.save_with(&json_options).map_err(|err| err.to_string())?;
+
             table
         }
     };

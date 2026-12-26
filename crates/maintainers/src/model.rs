@@ -23,7 +23,17 @@ use std::str::FromStr;
 use serde::{Deserialize, Serialize};
 use serde::de::DeserializeOwned;
 
-pub type MaintainersTable<T> = HashMap<String, MaintainerEntry<T>>;
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(bound(
+    deserialize = "T: DeserializeOwned"
+))]
+pub struct MaintainersTable<T: Role>(pub HashMap<String, MaintainerEntry<T>>);
+
+impl<T: Role> MaintainersTable<T> {
+    pub fn new() -> Self {
+        Self(HashMap::default())
+    }
+}
 
 pub struct MaintainersStats {
     additional: Vec<String>,

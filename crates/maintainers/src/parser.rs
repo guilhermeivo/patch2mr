@@ -24,16 +24,15 @@
 
 use super::model::{
     Role,
-    MaintainerEntry,
     MaintainersTable,
     MaintainersStats,
 };
 
-use std::collections::HashMap;
 use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
+use serde::de::DeserializeOwned;
 use git2::{Oid, Repository};
 use glob::Pattern;
 
@@ -60,14 +59,6 @@ macro_rules! filter_by_list {
     ($maintainers:expr, $lists:expr, $options:expr) => {
         $maintainers.filter_by_list_impl($lists, $options)
     };
-}
-
-pub trait MaintainersExt {
-    fn filter_by_list_impl(
-        &mut self,
-        lists: &mut Vec<String>,
-        options: FilterListOptions
-    ) -> MaintainersStats;
 }
 
 fn slugify(value: &str) -> String {
@@ -104,7 +95,7 @@ fn process_maintainers_str<T: Role>(
                 // Consider also comparing mailing list names, Git tree names,
                 // etc.
                 actual_key = Some(slugify(&line));
-                let actual_maintainer = maintainers
+                let actual_maintainer = maintainers.0
                     .entry(actual_key.clone().unwrap())
                     .or_default();
                 actual_maintainer.name = line.to_string();
@@ -112,7 +103,7 @@ fn process_maintainers_str<T: Role>(
         }
 
         let Some(ak) = &actual_key else { continue };
-        let Some(maintainer) = maintainers.get_mut(ak) else { continue };
+        let Some(maintainer) = maintainers.0.get_mut(ak) else { continue };
         let Some((key, value)) = line.split_once(':') else { continue };
 
         maintainer.parse_entry(key, value.trim());
@@ -152,22 +143,12 @@ pub fn process_blobs<T: Role>(
     Ok(table)
 }
 
-pub fn save<P: AsRef<Path>, T: Role>(
-    output_path: P,
-    table: &MaintainersTable<T>
-) -> Result<(), Box<dyn std::error::Error>> {
-    let mut output_path: PathBuf = output_path.as_ref().to_path_buf();
-    output_path.push("maintainers.json");
-
-    let json_string = serde_json::to_string(&table)?;
-    std::fs::write(output_path, json_string)?;
-
-    Ok(())
-}
-
-pub fn try_read<P: AsRef<Path>, T: Role>(
+pub fn try_read<P: AsRef<Path>, T>(
     path: P
-) -> Result<Option<MaintainersTable<T>>, Box<dyn std::error::Error>> {
+) -> Result<Option<MaintainersTable<T>>, Box<dyn std::error::Error>>
+where
+    T: Role + DeserializeOwned
+{
     let mut path: PathBuf = path.as_ref().to_path_buf();
     path.push("maintainers.json");
 
@@ -182,8 +163,8 @@ pub fn try_read<P: AsRef<Path>, T: Role>(
     Ok(Some(table))
 }
 
-impl<T: Role> MaintainersExt for HashMap<String, MaintainerEntry<T>> {
-    fn filter_by_list_impl(
+impl<T: Role> MaintainersTable<T> {
+    pub fn filter_by_list_impl(
         &mut self,
         lists: &mut Vec<String>,
         options: FilterListOptions
@@ -191,7 +172,7 @@ impl<T: Role> MaintainersExt for HashMap<String, MaintainerEntry<T>> {
         let mut additional_lists = Vec::new();
         let mut extends_lists = Vec::new();
         lists.retain(|list_name| {
-            let found = self.iter().find_map(|(_, maintainer)| {
+            let found = self.0.iter().find_map(|(_, maintainer)| {
                 maintainer
                     .mailing_list
                     .iter()
@@ -205,7 +186,7 @@ impl<T: Role> MaintainersExt for HashMap<String, MaintainerEntry<T>> {
 
             if options.extends {
                 if let Some(maintainer) = found {
-                    for m in self.values() {
+                    for m in self.0.values() {
                         if m.name == maintainer.name {
                             continue;
                         }
@@ -242,7 +223,7 @@ impl<T: Role> MaintainersExt for HashMap<String, MaintainerEntry<T>> {
         }
 
         let mut missing_lists = Vec::new();
-        for (_, maintainer) in self.iter() {
+        for (_, maintainer) in self.0.iter() {
             for ml in &maintainer.mailing_list {
                 let found = lists
                     .iter()
@@ -254,7 +235,7 @@ impl<T: Role> MaintainersExt for HashMap<String, MaintainerEntry<T>> {
             }
         }
         for list in missing_lists.iter() {
-            self.remove(list);
+            self.0.remove(list);
         }
 
         MaintainersStats::new(
