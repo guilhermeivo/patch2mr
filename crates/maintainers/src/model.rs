@@ -221,10 +221,19 @@ impl<T: Role> MaintainerEntry<T> {
                 }
             },
             "L" => {
-                let addr_spec = AddrSpec::new(value);
+                let (addr, notes) = value.split_once(' ')
+                    .unwrap_or((value, ""));
+                let addr_spec = AddrSpec::new(addr);
                 let list_ref = ListRef {
                     addr: addr_spec,
-                    note: Some("".to_string())
+                    note: if notes.is_empty() {
+                        None
+                    } else {
+                        Some(notes
+                            .trim_start_matches("(")
+                            .trim_end_matches(")")
+                            .to_string())
+                    }
                 };
 
                 if !self.mailing_list.contains(&list_ref) {
