@@ -21,7 +21,9 @@ jobs:
       - run: rustup --version
 
       - name: Run tests
-        run: cargo test --all-targets --workspace
+        run: | 
+          cargo test --all-targets --workspace
+          cargo check --workspace --examples
 
   docs:
     name: Docs

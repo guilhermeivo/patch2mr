@@ -17,8 +17,14 @@
 //! directory.
 //!
 //! For more information on how the data within this file is organized, refer to
-//! [^1] and [^2]:
-//! 
+//! [^1] and [^2].
+//!
+//! # Example
+//!
+//! ```rust
+#![doc = include_str!("../examples/complete.rs")]
+//! ```
+//!
 #![doc = include_str!("../README")]
 //!
 //! [^1]: <https://docs.kernel.org/process/maintainers.html>
