@@ -76,12 +76,19 @@ struct Args {
     #[arg(short, long, default_value_t = "*".to_string())]
     list: String,
 
+    /// Enable verbose output
     #[arg(long, action = ArgAction::SetTrue, default_value_t = false)]
     verbose: bool,
 
+    /// Enable debug logging and extra diagnostic details
+    #[arg(long, action = ArgAction::SetTrue, default_value_t = false)]
+    debug: bool,
+
+    /// Output directory for generated artifacts and local bare repositories
     #[arg(short, long, default_value = "dist")]
     dist: PathBuf,
 
+    /// Path to the LKML dataset directory
     #[arg(long, default_value = "/LKML5Ws/")]
     dataset: PathBuf,
 }
