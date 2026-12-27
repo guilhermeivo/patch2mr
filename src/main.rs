@@ -20,7 +20,12 @@ mod schema;
 mod dataset;
 mod product;
 
-use maintainers::{FilterListOptions, JsonSaver, maintainers_dir};
+use maintainers::{
+    FilterListOptions,
+    MaintainersSaver,
+    JsonSaver,
+    maintainers_dir,
+};
 
 use crate::dataset::lkml5ws;
 use crate::git::history::file_versions;
@@ -199,6 +204,12 @@ fn main() -> Result<(), BoxError> {
             table
         }
     };
+
+    if args.debug {
+        let maintainers_options = MaintainersSaver { output: dist_dir };
+        maintainers_table.save_with(&maintainers_options)
+            .map_err(|err| err.to_string())?;
+    }
 
     // NOTE: For instance, the names in the MAINTAINERS file do not always match
     // those on lore.kernel.org, and its entries are often broken. Notably, the
