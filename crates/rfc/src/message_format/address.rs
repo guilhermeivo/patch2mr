@@ -17,8 +17,8 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// RFC 5322: Internet Message
-///
+/// Represents a `addr-spec` from RFC 5322.
+/// 
 /// simplified example:
 ///
 ///```text
@@ -57,7 +57,7 @@ impl fmt::Display for AddrSpec {
     }
 }
 
-/// Represents a name-addr from RFC 5322.
+/// Represents a `name-addr` from RFC 5322.
 #[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
 pub struct NameAddr {
     pub display_name: Option<String>,

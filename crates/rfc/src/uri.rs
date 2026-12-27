@@ -13,16 +13,23 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+//! RFC 3986: Uniform Resource Identifier
+
 use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
 pub type UriString = String;
 
+/// Represents a `uri` from RFC 5322.
+/// 
+/// ```text
 ///   foo://example.com:8042/over/there?name=ferret#nose
 ///   \_/   \______________/\_________/ \_________/ \__/
 ///    |           |            |            |        |
 /// scheme     authority       path        query   fragment
+/// ```
+#[doc(alias = "Uniform Resource Identifier")]
 #[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq, Clone)]
 pub struct Uri {
     pub scheme: String,
