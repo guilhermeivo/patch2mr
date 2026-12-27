@@ -27,8 +27,10 @@ use crate::git::history::file_versions;
 
 use std::path::{Path, PathBuf};
 use std::fs;
+use std::io::ErrorKind;
 
 use glob::glob;
+use git2::build::RepoBuilder;
 use git2::Repository;
 use serde::{Serialize, Deserialize};
 
@@ -97,9 +99,24 @@ fn init_dist_dir(dir: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
     fs::write(dir.join(".gitignore"), "# Created by self;\n\
         *\n\
         ")?;
-    std::fs::create_dir_all(&dir.join("mirror.git"))?;
-    std::fs::create_dir_all(&dir.join("repo.git"))?;
-    std::fs::create_dir_all(&dir.join("upstream.git"))?;
+
+    // Keep this upstream.git directory to prevent potential issues and avoid
+    // having to clone the repository remotely, which could take some time
+    // depending on the size of the tree.
+    let upstream = dir.join("upstream.git");
+    std::fs::create_dir_all(&upstream)?;
+
+    let repo = dir.join("repo.git");
+    match fs::remove_dir_all(&repo) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }?;
+    std::fs::create_dir_all(&repo)?;
+    RepoBuilder::new()
+        .bare(true)
+        .clone(&upstream.to_string_lossy(), &repo)?;
+    
     Ok(dir)
 }
 
