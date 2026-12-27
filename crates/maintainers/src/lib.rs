@@ -13,6 +13,17 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+//! Processing of the `MAINTAINERS` file, typically found in the project's root
+//! directory.
+//!
+//! For more information on how the data within this file is organized, refer to
+//! [^1] and [^2]:
+//! 
+#![doc = include_str!("../README")]
+//!
+//! [^1]: <https://docs.kernel.org/process/maintainers.html>
+//! [^2]: <https://www.kernel.org/doc/linux/MAINTAINERS>
+
 mod parser;
 mod model;
 mod save;

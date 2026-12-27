@@ -13,15 +13,6 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-//! Processing of the MAINTAINERS file, typically found in the project's root
-//! directory.
-//!
-//! For more information on how the data within this file is organized, please
-//! refer to:
-//!
-//! Link: <https://docs.kernel.org/process/maintainers.html> [1]
-//! Link: <https://www.kernel.org/doc/linux/MAINTAINERS> [2]
-
 use super::model::{
     Role,
     MaintainerEntry,

@@ -163,6 +163,26 @@ pub struct ListRef {
     pub note: Option<String>
 }
 
+/// Defines the role associated with a source control management (SCM) tree.
+/// 
+/// # Examples
+///
+/// A project may define its own set of SCM tree roles:
+///
+/// ```rust
+/// # use maintainers::Role;
+/// # use serde::{Deserialize, Serialize};
+/// #
+/// #[derive(Serialize, Deserialize, Debug, Default, PartialEq)]
+/// enum ProjectRole {
+///     #[default]
+///     Development,
+///     Integration,
+///     Maintenance,
+/// }
+///
+/// impl Role for ProjectRole {}
+/// ```
 pub trait Role:
     std::fmt::Debug
     + Serialize
