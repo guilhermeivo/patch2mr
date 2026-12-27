@@ -138,10 +138,36 @@ fn main() -> Result<(), BoxError> {
                     let versions = file_versions(&repo, maintainers_dir())?;
                     let blobs = versions.iter().map(|v| v.blob).collect();
 
-                    maintainers::process_blobs(&repo, blobs)
+                    let mut table = maintainers::process_blobs(&repo, blobs)
+                        .map_err(|err| err.to_string())?;
+
+                    // NOTE: heuristic: assumes a mailing list keeps the same
+                    // `local_part`, even if its domain changes over time
+                    // (e.g., server/infrastructure migration). Collect the
+                    // newest domain for each `local_part` across all
+                    // maintainers.
+                    table.normalize_entries(
+                        |m| &mut m.mailing_list,
+                        |l| (l.addr.local_part.clone(), &mut l.addr.domain),
+                    );
+                    
+                    // NOTE: heuristic: assumes an SCM repository keeps the same
+                    // path after the host (e.g., `pub/scm/...`), even if its
+                    // scheme (`git://` -> `https://`) or domain changes over time.
+                    // Collect the newest URL for each repository path across all
+                    // maintainers.
+                    table.normalize_entries(
+                        |m| &mut m.scm,
+                        |s| (format!("{}#{}", s.uri.path, s.uri.fragment), &mut s.uri),
+                    );
+
+                    table
                 },
-                Err(_) => maintainers::process_path(path),
-            }.map_err(|err| err.to_string())?;
+                Err(_) => {
+                    maintainers::process_path(path)
+                        .map_err(|err| err.to_string())?
+                },
+            };
 
             let json_options = JsonSaver { output: dist_dir, pretty: false };
             table.save_with(&json_options).map_err(|err| err.to_string())?;

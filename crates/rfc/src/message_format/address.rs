@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 ///       |                     +- local-part "@" domain
 ///       +- phrase
 ///```
-#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq, Clone)]
 pub struct AddrSpec {
     pub local_part: String,
     pub domain: String,

@@ -230,8 +230,8 @@ impl<T: Role> MaintainerEntry<T> {
                         None
                     } else {
                         Some(notes
-                            .trim_start_matches("(")
-                            .trim_end_matches(")")
+                            .trim_start_matches('(')
+                            .trim_end_matches(')')
                             .to_string())
                     }
                 };

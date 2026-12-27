@@ -24,10 +24,13 @@
 
 use super::model::{
     Role,
+    MaintainerEntry,
     MaintainersTable,
     MaintainersStats,
 };
 
+use std::hash::Hash;
+use std::collections::{HashSet, HashMap};
 use std::fs;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -163,7 +166,7 @@ where
     Ok(Some(table))
 }
 
-impl<T: Role> MaintainersTable<T> {
+impl<R: Role> MaintainersTable<R> {
     pub fn filter_by_list_impl(
         &mut self,
         lists: &mut Vec<String>,
@@ -242,5 +245,40 @@ impl<T: Role> MaintainersTable<T> {
             additional_lists,
             missing_lists,
         )
+    }
+
+    pub fn normalize_entries<T, K, V>(
+        &mut self,
+        mut get_list: impl FnMut(&mut MaintainerEntry<R>) -> &mut Vec<T>,
+        mut extract: impl for<'a> FnMut(&'a mut T) -> (K, &'a mut V),
+    ) where
+        K: Eq + Hash,
+        V: Clone
+    {
+        let mut latest = HashMap::new();
+        for m in self.0.values_mut() {
+            for item in get_list(m).iter_mut() {
+                let (key, val) = extract(item);
+                latest.insert(key, val.clone());
+            }
+        }
+
+        for m in self.0.values_mut() {
+            let list = get_list(m);
+            let mut seen = HashSet::new();
+
+            list.reverse();
+            list.retain_mut(|item| {
+                seen.insert(extract(item).0)
+            });
+            list.reverse();
+
+            for item in list.iter_mut() {
+                let (key, val) = extract(item);
+                if let Some(newest) = latest.get(&key) {
+                    *val = newest.clone();
+                }
+            }
+        }
     }
 }

@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::fmt::{self, write};
+use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
@@ -23,7 +23,7 @@ pub type UriString = String;
 ///   \_/   \______________/\_________/ \_________/ \__/
 ///    |           |            |            |        |
 /// scheme     authority       path        query   fragment
-#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Eq, Clone)]
 pub struct Uri {
     pub scheme: String,
     pub authority: String,
