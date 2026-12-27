@@ -1460,6 +1460,7 @@ dependencies = [
  "maintainers",
  "parquet",
  "rayon",
+ "regex",
  "rfc",
  "serde",
  "serde_json",

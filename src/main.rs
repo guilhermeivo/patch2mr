@@ -13,6 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#![doc = include_str!(concat!(env!("OUT_DIR"), "/README"))]
+
 mod common;
 mod contribution;
 mod git;

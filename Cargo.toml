@@ -21,6 +21,9 @@ maintainers = { path = "crates/maintainers" }
 rfc = { path = "crates/rfc" }
 # ...
 
+[build-dependencies]
+regex = "1"
+
 [dependencies]
 arrow-array = { workspace = true }
 chrono = { workspace = true }
