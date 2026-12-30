@@ -35,7 +35,7 @@ pub struct Email {
     pub parent: Option<String>,
     pub key: String,
 
-    pub from: String,
+    pub from: NameAddr,
     pub date: i64,
     pub types: Vec<EmailType>,
     pub version: u16,
@@ -47,7 +47,7 @@ pub struct Email {
     pub sha1: String,
 
     // Reviewed-by / Acked-by / Tested-by
-    pub approvals: Vec<String>,
+    pub approvals: Vec<NameAddr>,
 }
 
 impl Email {
@@ -62,7 +62,11 @@ impl Email {
     pub fn prefix(&self) -> String {
         let mut prefix_ = String::new();
         if self.types.contains(&EmailType::Patch) {
-            write!(prefix_, "[PATCH v{}", self.version).unwrap();
+            if self.version > 1 {
+                write!(prefix_, "[PATCH v{}", self.version).unwrap();
+            } else {
+                write!(prefix_, "[PATCH").unwrap();
+            }
 
             let seq = self.seq.unwrap_or((0, 0));
             if seq.1 > 0 {
@@ -77,14 +81,14 @@ impl Email {
     }
 
     pub fn revision_key(&self) -> (String, String) {(
-        NameAddr::new(&self.from).addr_spec.to_string(),
-        self.norm_title().to_string()
+        self.from.addr_spec.to_string(),
+        self.norm_title().to_string(),
     )}
 
-    pub fn series_key(&self) -> (&str, u16, &str) {(
+    pub fn series_key(&self) -> (&str, u16, String) {(
         self.key.as_str(),
         self.version,
-        self.from.as_str()
+        self.from.to_string(),
     )}
 }
 
@@ -119,7 +123,7 @@ pub fn process_meta(
             .to_ascii_lowercase();
 
         if matches!(a.as_str(), "reviewed-by" | "acked-by" | "tested-by") {
-            approvals.push(trailer.id.to_owned());
+            approvals.push(NameAddr::new(trailer.id));
         }
     }
 
@@ -134,6 +138,8 @@ pub fn process_meta(
         types.push(EmailType::Reply);
     }
 
+    let from = record.from(index).map(str::to_owned).unwrap_or_default();
+
     Ok(Some(Email {
         file: file_id,
         row: row_offset + index as u32,
@@ -142,7 +148,7 @@ pub fn process_meta(
         parent: parent.map(str::to_owned),
         key: key.to_owned(),
 
-        from: record.from(index).map(str::to_owned).unwrap_or_default(),
+        from: NameAddr::new(&from),
         date: record.date(index),
         types,
         version: record.patch_version(index),

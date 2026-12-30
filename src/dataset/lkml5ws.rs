@@ -155,7 +155,7 @@ pub fn read_bodies(
     Ok(parts.into_iter().flatten().collect())
 }
 
-pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, Box<dyn std::error::Error + Send + Sync>> {
+pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, BoxError> {
     if !path.exists() {
         return Ok(Vec::new());
     }

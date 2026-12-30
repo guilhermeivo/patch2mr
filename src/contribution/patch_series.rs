@@ -56,7 +56,7 @@ pub struct PatchSeriesIndex {
 pub fn index_patch_series(
     emails: &[Email]
 ) -> PatchSeriesIndex {
-    let mut series_ix: HashMap<(&str, u16, &str), usize> = HashMap::new();
+    let mut series_ix: HashMap<(&str, u16, String), usize> = HashMap::new();
 
     let mut series: Vec<PatchSeries> = Vec::new();
 
