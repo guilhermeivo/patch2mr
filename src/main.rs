@@ -23,6 +23,7 @@ mod git;
 mod schema;
 mod dataset;
 mod product;
+mod manifest;
 
 use maintainers::{
     FilterListOptions,
@@ -36,6 +37,7 @@ use rfc::Uri;
 
 use crate::dataset::lkml5ws;
 use crate::git::history::file_versions;
+use crate::manifest::ManifestMetadata;
 
 use std::path::{Path, PathBuf};
 use std::fs;
@@ -257,6 +259,8 @@ fn main() -> Result<(), BoxError> {
     verbose!(args.verbose, "Using distribution directory: {}", dist_dir.display());
     verbose!(args.verbose, "Using dataset directory: {}", dataset_dir.display());
 
+    let path = &args.dist.join("upstream.git");
+
     // searches for and selects the lists that are compatible with the
     // repository
     let mut maintainers_table = match maintainers::try_read::<&Path, LinuxTreeRole>(
@@ -268,8 +272,6 @@ fn main() -> Result<(), BoxError> {
         }
         None => {
             verbose!(args.verbose, "Generating maintainer files for reuse...");
-
-            let path = &args.dist.join("upstream.git");
 
             let mut table = match Repository::open(&path) {
                 Ok(repo) => {
@@ -348,7 +350,13 @@ fn main() -> Result<(), BoxError> {
     );
 
     verbose!(args.verbose, "{}", stats);
-    verbose!(args.verbose, "Selected {} mailing lists.", paths.len());
+
+    let repo = Repository::open(&path)?;
+    let metadata = ManifestMetadata::new(&repo).add_lists(paths);
+
+    metadata.save(&args.dist).map_err(|err| err.to_string())?;
+
+    verbose!(args.verbose, "Processing completed successfully.");
 
     Ok(())
 }
