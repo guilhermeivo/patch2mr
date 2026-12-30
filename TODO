@@ -11,3 +11,8 @@ hierarchical relationships. Extract repository URLs from merge commit messages
 to discover trees that may not have appeared in linux-next. Combine this
 information with MAINTAINERS and linux-next Trees data to build a more complete
 picture of the Linux kernel maintenance hierarchy.
+
+- Correlate related patches (ancestors, descendants, or conflicting series)
+across lore.kernel.org using pre-image and post-image Git blob hashes
+(dfblob:/dfpre:/dfpost:) extracted from diff index headers, falling back to
+base subject matching (bs:) when needed.
