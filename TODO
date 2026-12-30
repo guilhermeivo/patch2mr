@@ -5,3 +5,9 @@ TODO
 file. A Linux kernel tree fixture is already available in tests/fixtures.
 
 - Use the repository's .mailmap, when available, to resolve identities.
+
+- Analyze Linus' merge commits to identify upstream maintainer trees and their
+hierarchical relationships. Extract repository URLs from merge commit messages
+to discover trees that may not have appeared in linux-next. Combine this
+information with MAINTAINERS and linux-next Trees data to build a more complete
+picture of the Linux kernel maintenance hierarchy.

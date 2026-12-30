@@ -14,6 +14,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #![doc = include_str!(concat!(env!("OUT_DIR"), "/README"))]
+//!
+#![doc = include_str!("../TODO")]
 
 mod common;
 mod contribution;
