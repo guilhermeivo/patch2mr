@@ -35,10 +35,18 @@ use maintainers::{
 };
 use rfc::Uri;
 
+use crate::contribution::revision::{Revision, Revisions};
 use crate::dataset::lkml5ws;
+use crate::dataset::lkml5ws::read_bodies;
+use crate::contribution::{Contribution, patch};
 use crate::git::history::file_versions;
+use crate::contribution::patch_series::{PatchSeriesIndex, index_patch_series};
+use crate::contribution::Collection;
 use crate::manifest::ManifestMetadata;
+use crate::product::Exporter;
+use crate::product::console::{ConsoleExporter, ConsoleStyle};
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::fs;
 use std::io::ErrorKind;
@@ -48,7 +56,11 @@ use git2::build::RepoBuilder;
 use git2::{Oid, Repository};
 use serde::{Serialize, Deserialize};
 
+use rayon::prelude::*;
+
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
+
+const CHUNK: usize = 20_000;
 
 macro_rules! verbose {
     ($flag:expr, $($arg:tt)*) => {
@@ -105,6 +117,23 @@ struct Args {
     /// Path to the LKML dataset directory
     #[arg(long, default_value = "/LKML5Ws/")]
     dataset: PathBuf,
+}
+
+fn collect_needed_bodies(
+    chunk: &[Revision],
+    patches_index: &PatchSeriesIndex,
+    collection: &patch::Collection,
+) -> Vec<(u32, u32)> {
+    let mut need = Vec::new();
+    for s in chunk {
+        let series_vn = &patches_index.series[s.last().unwrap().as_usize()];
+        for patch_index in series_vn.patches.iter() {
+            let patch = &collection.emails[patch_index.as_usize()];
+
+            need.push((patch.file, patch.row));
+        }
+    }
+    need
 }
 
 fn list_name_parser(path_list: &Path) -> Option<&str> {
@@ -350,6 +379,107 @@ fn main() -> Result<(), BoxError> {
     );
 
     verbose!(args.verbose, "{}", stats);
+
+    // processing the set of LKML5Ws contributions
+    let emails_per_lists = paths
+        .par_iter() // multithreading
+        .enumerate()
+        .map(|(i, path)| {
+            lkml5ws::load_dataset(
+                &lkml5ws::glob_format_lists(&dataset_dir, path), i as u32
+            )
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    verbose!(
+        args.verbose,
+        "Dataset(s) loaded from {} mailing lists.",
+        emails_per_lists.iter().filter(|emails| !emails.is_empty()).count()
+    );
+
+    let collection: patch::Collection = patch::build_collection(emails_per_lists)
+        .map_err(|err| err.to_string())?;
+
+    verbose!(args.verbose, "\tCollected {} email(s).", collection.emails.len());
+
+    let mut users_index: HashMap<String, u32> = HashMap::new();
+    for x in &collection.emails {
+        for s in std::iter::once(&x.from).chain(x.approvals.iter()) {
+            let n = users_index.len() as u32 + 1;
+            users_index
+                .entry(s.addr_spec.to_string())
+                .or_insert(n);
+        }
+    }
+
+    let patches_index = index_patch_series(&collection.emails);
+    let revisions = Revisions::new(&collection.emails, &patches_index);
+
+    verbose!(args.verbose, "\tIndexed {} patch series.", patches_index.series.len());
+    verbose!(args.verbose, "\tFound {} revision(s).", revisions.len());
+
+    verbose!(args.verbose, "Initializing exporter(s)...");
+
+    let mut console = ConsoleExporter::new(ConsoleStyle::Lore);
+    console.init().map_err(|err| err.to_string())?;
+
+    verbose!(args.verbose, "Processing {} revision chunks...", (revisions.len() / CHUNK) + 1);
+
+    for (ci, chunk) in revisions.chunks(CHUNK).enumerate() {
+        if  (revisions.len() / CHUNK) + 1 != 1 {
+            verbose!(args.verbose, "Processing chunk {}/{}...", ci + 1, (revisions.len() / CHUNK) + 1);
+        }
+
+        let need = collect_needed_bodies(chunk, &patches_index, &collection);
+
+        let paths_formated: Vec<PathBuf> = paths
+            .iter()
+            .map(|p| lkml5ws::glob_format_lists(&dataset_dir, p))
+            .collect();
+        
+        let bodies = read_bodies(&paths_formated, need)?;
+
+        chunk
+            .par_iter() // multithreading
+            .enumerate()
+            .for_each(|(k, s)| {
+                let iid = ci * CHUNK + k + 1;
+                let collection = Collection::new(
+                    &collection.emails,
+                    &patches_index.series,
+                    s,
+                    &bodies,
+                );
+                let contribution = Contribution::new(&collection);
+
+                console.export(iid, &contribution)
+                    .unwrap_or_else(|err| {
+                        panic!("Failed to export contribution #{iid} (console): {err}");
+                    });
+            });
+    }
+
+    verbose!(args.verbose, "Finalizing exporter(s)...");
+
+    console.finalize().map_err(|err| err.to_string())?;
+
+    verbose!(args.verbose, "Validating generated JSON files...");
+
+    let schemas = schema::get_validators(schema::schema_dir())
+        .expect("Failed to list schemas.");
+
+    for (relative_path, validator) in schemas {
+        let mut absolute_path = PathBuf::from(dist_dir);
+        absolute_path.push("gitlab");
+        absolute_path.push(&relative_path);
+        let absolute_path = absolute_path.as_path();
+        match schema::get_json(absolute_path) {
+            Ok(json_list) => {
+                schema::validate_json(json_list, validator);
+            }
+            Err(_) => {}
+        }
+    }
 
     let repo = Repository::open(&path)?;
     let metadata = ManifestMetadata::new(&repo).add_lists(paths);
