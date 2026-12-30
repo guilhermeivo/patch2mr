@@ -18,6 +18,8 @@ use super::patch::{EmailIndex};
 
 use std::collections::HashMap;
 
+use git2::Oid;
+
 #[derive(Debug, serde::Serialize)]
 ///```text
 /// Patch Series
@@ -30,9 +32,31 @@ pub struct PatchSeries {
     pub version: u16,
     pub is_rfc: bool,
     pub date: i64,
+    #[serde(with = "crate::common::oid_serde")]
+    pub base_commit: Option<Oid>,
+    #[serde(with = "crate::common::oid_serde")]
+    pub head_commit: Option<Oid>,
 }
 
 impl PatchSeries {
+    pub fn new(
+        patches: Vec<EmailIndex>,
+        version: u16,
+        is_rfc: bool,
+        date: i64,
+        base_commit: Option<Oid>,
+        head_commit: Option<Oid>,
+    ) -> Self {
+        Self {
+            patches,
+            version,
+            is_rfc,
+            date,
+            base_commit,
+            head_commit,
+        }
+    }
+
     pub fn cover_letter<'a>(&self, patches: &'a [Email]) -> Option<&'a Email> {
         self.patch(0, patches)
     }
@@ -45,6 +69,14 @@ impl PatchSeries {
         self.patches
             .get(position)
             .and_then(|&index| patches.get(index.as_usize()))
+    }
+
+    pub fn set_base_commit(&mut self, oid: Option<Oid>) {
+        self.base_commit = oid;
+    }
+
+    pub fn set_head_commit(&mut self, oid: Option<Oid>) {
+        self.head_commit = oid;
     }
 }
 
@@ -63,12 +95,10 @@ pub fn index_patch_series(
     for (i, email) in emails.iter().enumerate().filter(|(_, e)| e.types.contains(&EmailType::Patch)) {
         let key = email.series_key();
         let s = *series_ix.entry(key).or_insert_with(|| {
-            series.push(PatchSeries {
-                patches: vec![],
-                version: email.version,
-                is_rfc: false,
-                date: email.date,
-            });
+            let serie = PatchSeries::new(
+                vec![], email.version, false, email.date, None, None
+            );
+            series.push(serie);
 
             series.len() - 1
         });

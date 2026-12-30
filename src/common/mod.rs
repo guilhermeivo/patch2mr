@@ -14,5 +14,6 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 mod timestamp;
+pub mod oid_serde;
 
 pub use timestamp::ts;
