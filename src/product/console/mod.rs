@@ -32,11 +32,22 @@ const OSC8_END: &str = "\x1b]8;;\x1b\\";
 const DEFAULT_TERMINAL_WIDTH: usize = 80;
 const TREE_PREFIX_WIDTH: usize = 7;
 
-pub struct ConsoleExporter { }
+#[derive(Default)]
+pub enum ConsoleStyle {
+    #[default]
+    Default,
+    Lore,
+}
+
+pub struct ConsoleExporter {
+    style: ConsoleStyle
+}
 
 impl ConsoleExporter {
-    pub fn new() -> Self {
-        Self { }
+    pub fn new(style: ConsoleStyle) -> Self {
+        Self {
+            style
+        }
     }
 
     fn hyperlink(url: &str, text: &str) -> String {
@@ -50,7 +61,20 @@ impl ConsoleExporter {
         contribution: &Contribution
     ) -> Result<String, Box<dyn std::error::Error>> {
         let mut out = String::new();
+
+        match self.style {
+            ConsoleStyle::Default => self.render_default(&mut out, contribution),
+            ConsoleStyle::Lore => self.render_lore(&mut out, contribution),
+        }?;
     
+        Ok(out)
+    }
+
+    fn render_default(
+        &self,
+        out: &mut String,
+        contribution: &Contribution,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         writeln!(out, "{CYAN}{BOLD}Contribution{RESET}")?;
         writeln!(out, "{DIM} │{RESET}")?;
         writeln!(out, "{DIM} │ 'process{RESET}")?;
@@ -116,8 +140,48 @@ impl ConsoleExporter {
                 writeln!(out, " {DIM}│{RESET} ")?;
             }
         }
-    
-        Ok(out)
+
+        Ok(())
+    }
+
+    fn render_lore(
+        &self,
+        out: &mut String,
+        contribution: &Contribution,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        if let Some(cover_letter) = contribution.last_version()?.cover_letter() {
+            writeln!(out, "{}", cover_letter.key)?;
+        }
+        for revision in contribution.iter_versions() {
+            writeln!(out, "Thread overview: {}+ messages", revision.len_all())?;
+            for (j, patch) in revision.iter_all().enumerate() {
+                let date = chrono::DateTime::from_timestamp_micros(patch.date)
+                    .unwrap_or_default()
+                    .format("%Y-%m-%d %_H:%M")
+                    .to_string();
+
+                let title = match revision.get(j.wrapping_sub(1)) {
+                    Some(last_patch) if last_patch.title == patch.title => "\"",
+                    _ => &patch.title,
+                };
+                
+                write!(
+                    out,
+                    "{} {}{} {}",
+                    date,
+                    if j == 0 {""} else {"` "},
+                    patch.prefix(),
+                    title
+                )?;
+                if let Some(display_name) = &patch.from.display_name {
+                    write!(out, " {}", display_name)?;
+                }
+                writeln!(out)?;
+            }
+        }
+        writeln!(out)?;
+
+        Ok(())
     }
 }
 
