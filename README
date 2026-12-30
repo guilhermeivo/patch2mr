@@ -5,12 +5,12 @@ patch2mr
 > and architecture may evolve as I gain more experience with the language. [1]
 
                         ingest             ┌────────────────────────┐
-                       ┎───────────────┐   │     patch ↔ tree       │ —————————————————╮
-                       ◆ patches       │ ↗ └────────────────────────┘          ╭╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╮
+                       ┎───────────────┐   │     patch ↔ tree       │ ── base commit ──╮
+                       ◆ patches       │ ↗ └────────────────────────┘          ╭╌╌╌╌╌╌╌┴╌╌╌╌╌╌╌╮
     ╔══════════════╕   ◆ series        │    MAINTAINERS + Next/Trees           ╎ merge request ╎
-    ║ mailing list │ → ◆ revisions     │                                       ╰╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╯
-    ╙──────────────┘   ◆ contributions │ ↘ ┌────────────────┐   ┌────────────┐  base_commit
-     LKML5Ws [2], …    ◇ pulls         │   │ patch ↔ commit │ → │ patch flow │ ————————╯
+    ║ mailing list │ → ◆ revisions     │                                       ╰╌╌╌╌╌╌╌┬╌╌╌╌╌╌╌╯
+    ╙──────────────┘   ◆ contributions │ ↘ ┌────────────────┐   ┌────────────┐         │
+     LKML5Ws [2], …    ◇ pulls         │   │ patch ↔ commit │ → │ patch flow │ ────────╯
                        ┖───────────────┘   └────────────────┘   └────────────┘
                                             kernel.git           pulls
     
