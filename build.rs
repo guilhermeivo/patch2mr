@@ -24,6 +24,7 @@ fn main() {
     let definitions = Regex::new(r"^(\[(\d+)\])").unwrap();
     let references = Regex::new(r"\[(\d+)\]").unwrap();
     let equations = Regex::new(r"\((\d+)\)").unwrap();
+    let admonitions = Regex::new(r"(?i)^(note|warning):\s*(.*)").unwrap();
 
     let mut out = String::new();
     let mut lines = readme.lines().peekable();
@@ -44,6 +45,21 @@ fn main() {
             }
 
             out.push_str("```");
+        } else if let Some(caps) = admonitions.captures(line) {
+            let kind = &caps[1];
+            let first_line = &caps[2];
+
+            out.push_str("<div class=\"warning\">\n\n");
+            out.push_str(&format!("**{kind}:** {first_line}\n"));
+
+            while let Some(next) = lines.next_if(|next| !next.trim().is_empty()) {
+                let next = definitions.replace(next, "[^$2]:");
+                let next = references.replace_all(&next, "[^$1]");
+                out.push_str(next.trim_start());
+                out.push('\n');
+            }
+
+            out.push_str("\n</div>");
         } else {
             let line = definitions.replace(line, "[^$2]:");
             let line = references.replace_all(&line, "[^$1]");
