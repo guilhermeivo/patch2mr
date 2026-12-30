@@ -25,9 +25,12 @@ mod product;
 use maintainers::{
     FilterListOptions,
     MaintainersSaver,
+    MaintainersTable,
     JsonSaver,
     maintainers_dir,
+    TreeRef,
 };
+use rfc::Uri;
 
 use crate::dataset::lkml5ws;
 use crate::git::history::file_versions;
@@ -38,7 +41,7 @@ use std::io::ErrorKind;
 
 use glob::glob;
 use git2::build::RepoBuilder;
-use git2::Repository;
+use git2::{Oid, Repository};
 use serde::{Serialize, Deserialize};
 
 pub type BoxError = Box<dyn std::error::Error + Send + Sync>;
@@ -53,8 +56,8 @@ macro_rules! verbose {
 
 use clap::{ArgAction, Parser};
 
-#[derive(Serialize, Deserialize, Debug, Default, PartialEq)]
-pub enum TreeRole {
+#[derive(Serialize, Deserialize, Debug, Default, PartialEq, Clone)]
+pub enum LinuxTreeRole {
     /// Linus's tree
     Mainline,
 
@@ -72,7 +75,7 @@ pub enum TreeRole {
     #[default]
     Unknown,
 }
-impl maintainers::Role for TreeRole {}
+impl maintainers::Role for LinuxTreeRole {}
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -134,6 +137,113 @@ fn init_dist_dir(dir: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
     Ok(dir)
 }
 
+fn linux_update_tree_refs(
+    path: &Path,
+    table: &mut MaintainersTable<LinuxTreeRole>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let linux_get_role = |name: &str, branch: &str| {
+        if name == "origin" {
+            return LinuxTreeRole::Mainline;
+        }
+        if name == "linux-next" {
+            return LinuxTreeRole::Integration;
+        }
+        if name.contains("next") || branch.contains("next") {
+            return LinuxTreeRole::Next;
+        }
+        if name.contains("stable") || branch.contains("stable") {
+            return LinuxTreeRole::Stable;
+        }
+        if name.contains("current") || name.contains("fixes")
+            || branch.contains("current") || branch.contains("fixes") {
+            return LinuxTreeRole::Current;
+        }
+        LinuxTreeRole::Unknown
+    };
+
+    let repo = Repository::open(&path)?;
+    let mut tags = repo
+        .tag_names(Some("next-*"))?
+        .iter()
+        .flatten()
+        .filter_map(|name| {
+            let name = name.unwrap();
+            let reference = repo.find_reference(&format!("refs/tags/{}", name)).ok()?;
+            let object = reference.peel(git2::ObjectType::Commit).ok()?;
+            let commit = object.as_commit()?;
+    
+            Some((name.to_string(), commit.time().seconds()))
+        })
+        .collect::<Vec<(String, i64)>>();
+    
+    tags.sort_by(|a, b| b.1.cmp(&a.1));
+    for (tag, _) in tags.iter() {
+        let obj = repo.revparse_single(format!("{}:Next/Trees", tag).as_ref())?;
+        let blob = obj.as_blob().unwrap();
+        let content = std::str::from_utf8(blob.content()).unwrap();
+
+        for (name, scm) in content.lines().skip(4)
+            .filter_map(|l| l.split_once('\t'))
+            .map(|(name, scm)| (name.trim(), scm.trim()))
+        {
+            let uri = Uri::new(scm);
+            let branch = &uri.fragment;
+            let role = linux_get_role(name, branch);
+        
+            table.0.values_mut().for_each(|value| {
+                let path_exists = value.scm.iter().any(|s| {
+                    s.uri.path == uri.path
+                });
+        
+                if !path_exists { return; }
+        
+                let mut found = false;
+        
+                for s in value.scm.iter_mut() {
+                    if s.uri.path != uri.path { continue; }
+        
+                    let same_branch = s.branch == Some(branch.clone());
+                    let same_role = s.role == role;
+
+                    if same_branch && same_role {
+                        found = true;
+                        break;
+                    }
+                    if (!same_branch && s.branch.is_some()) &&
+                    (!same_role && s.role == LinuxTreeRole::default()) {
+                        continue;
+                    }
+        
+                    if !same_branch && s.branch.is_none() {
+                        s.branch = Some(branch.clone());
+                        s.uri.fragment = branch.clone();
+                        found = true;
+                    }
+        
+                    if !same_role && s.role == LinuxTreeRole::default() {
+                        s.role = role.clone();
+                        found = true;
+                    }
+        
+                    if found { break; }
+                }
+        
+                if !found {
+                    let mut uri = uri.clone();
+                    uri.fragment = branch.clone();
+                    value.scm.push(TreeRef {
+                        uri: uri,
+                        branch: Some(branch.clone()),
+                        role: role.clone(),
+                    });
+                }
+            });
+        }
+    };
+
+    Ok(())
+}
+
 fn main() -> Result<(), BoxError> {
     let args = Args::parse();
 
@@ -147,7 +257,7 @@ fn main() -> Result<(), BoxError> {
 
     // searches for and selects the lists that are compatible with the
     // repository
-    let mut maintainers_table = match maintainers::try_read::<&Path, TreeRole>(
+    let mut maintainers_table = match maintainers::try_read::<&Path, LinuxTreeRole>(
         dist_dir
     ).map_err(|err| err.to_string())? {
         Some(table) => {
@@ -159,46 +269,52 @@ fn main() -> Result<(), BoxError> {
 
             let path = &args.dist.join("upstream.git");
 
-            // TODO: analyze the Next/Trees file, adding more information to
-            // maintainers.json
-            // git tag -l 'next-*'
-            // git cat-file -p "$tag:Next/Trees" | tail -n +4
-
-            let table = match Repository::open(&path) {
+            let mut table = match Repository::open(&path) {
                 Ok(repo) => {
                     let versions = file_versions(&repo, maintainers_dir())?;
-                    let blobs = versions.iter().map(|v| v.blob).collect();
+                    let mut blobs = versions.iter()
+                        .map(|v| v.blob)
+                        .collect::<Vec<Oid>>();
 
-                    let mut table = maintainers::process_blobs(&repo, blobs)
-                        .map_err(|err| err.to_string())?;
+                    if args.debug {
+                        blobs.drain(..blobs.len().saturating_sub(1));
+                    }
 
-                    // NOTE: heuristic: assumes a mailing list keeps the same
-                    // `local_part`, even if its domain changes over time
-                    // (e.g., server/infrastructure migration). Collect the
-                    // newest domain for each `local_part` across all
-                    // maintainers.
-                    table.normalize_entries(
-                        |m| &mut m.mailing_list,
-                        |l| (l.addr.local_part.clone(), &mut l.addr.domain),
-                    );
-                    
-                    // NOTE: heuristic: assumes an SCM repository keeps the same
-                    // path after the host (e.g., `pub/scm/...`), even if its
-                    // scheme (`git://` -> `https://`) or domain changes over time.
-                    // Collect the newest URL for each repository path across all
-                    // maintainers.
-                    table.normalize_entries(
-                        |m| &mut m.scm,
-                        |s| (format!("{}#{}", s.uri.path, s.uri.fragment), &mut s.uri),
-                    );
-
-                    table
+                    maintainers::process_blobs(&repo, blobs)
+                        .map_err(|err| err.to_string())?
                 },
                 Err(_) => {
                     maintainers::process_path(path)
                         .map_err(|err| err.to_string())?
                 },
             };
+
+            // NOTE: heuristic: assumes a mailing list keeps the same
+            // `local_part`, even if its domain changes over time
+            // (e.g., server/infrastructure migration). Collect the
+            // newest domain for each `local_part` across all
+            // maintainers.
+            table.normalize_entries(
+                |m| &mut m.mailing_list,
+                |l| (l.addr.local_part.clone(), &mut l.addr.domain),
+            );
+            table.deduplicate_entries(
+                |m| &mut m.mailing_list, |l| l.addr.local_part.clone());
+
+            linux_update_tree_refs(path, &mut table)
+                .map_err(|err| err.to_string())?;
+
+            // NOTE: heuristic: assumes an SCM repository keeps the same
+            // path after the host (e.g., `pub/scm/...`), even if its
+            // scheme (`git://` -> `https://`) or domain changes over time.
+            // Collect the newest URL for each repository path across all
+            // maintainers.
+            table.normalize_entries(
+                |m| &mut m.scm, |s| (s.uri.path.clone(), &mut s.uri.authority));
+            table.normalize_entries(
+                |m| &mut m.scm, |s| (s.uri.path.clone(), &mut s.uri.scheme));
+            table.deduplicate_entries(
+                |m| &mut m.scm, |s| s.uri.to_string());
 
             let json_options = JsonSaver { output: dist_dir, pretty: false };
             table.save_with(&json_options).map_err(|err| err.to_string())?;

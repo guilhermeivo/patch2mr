@@ -282,8 +282,10 @@ impl<T: Role> MaintainerEntry<T> {
 
                 let uri = Uri::new(uri_string);
                 let tree_ref = TreeRef {
-                    uri,
-                    branch: None,
+                    uri: uri.clone(),
+                    branch: if !&uri.fragment.is_empty() {
+                        Some(uri.fragment)
+                    } else { None },
                     role: T::default()
                 };
 
@@ -345,7 +347,9 @@ impl<T: Role> fmt::Display for MaintainerEntry<T> {
             writeln!(f, "P: {}", documentation)?;
         }
         for scm in self.scm.iter() {
-            write!(f, "T: {}", scm.uri)?;
+            let mut uri = scm.uri.clone();
+            uri.fragment = String::new();
+            write!(f, "T: {}", uri)?;
             if let Some(branch) = &scm.branch {
                 write!(f, "#{}", branch)?;
             }

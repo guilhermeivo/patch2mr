@@ -242,34 +242,47 @@ impl<R: Role> MaintainersTable<R> {
         &mut self,
         mut get_list: impl FnMut(&mut MaintainerEntry<R>) -> &mut Vec<T>,
         mut extract: impl for<'a> FnMut(&'a mut T) -> (K, &'a mut V),
-    ) where
+    )
+    where
         K: Eq + Hash,
-        V: Clone
+        V: Clone,
     {
         let mut latest = HashMap::new();
+    
         for m in self.0.values_mut() {
             for item in get_list(m).iter_mut() {
                 let (key, val) = extract(item);
                 latest.insert(key, val.clone());
             }
         }
-
+    
         for m in self.0.values_mut() {
-            let list = get_list(m);
-            let mut seen = HashSet::new();
-
-            list.reverse();
-            list.retain_mut(|item| {
-                seen.insert(extract(item).0)
-            });
-            list.reverse();
-
-            for item in list.iter_mut() {
+            for item in get_list(m).iter_mut() {
                 let (key, val) = extract(item);
                 if let Some(newest) = latest.get(&key) {
                     *val = newest.clone();
                 }
             }
+        }
+    }
+
+    pub fn deduplicate_entries<T, K>(
+        &mut self,
+        mut get_list: impl FnMut(&mut MaintainerEntry<R>) -> &mut Vec<T>,
+        mut extract: impl for<'a> FnMut(&'a mut T) -> K,
+    )
+    where
+        K: Eq + Hash,
+    {
+        for m in self.0.values_mut() {
+            let list = get_list(m);
+            let mut seen = HashSet::new();
+    
+            list.reverse();
+            list.retain_mut(|item| {
+                seen.insert(extract(item))
+            });
+            list.reverse();
         }
     }
 }
