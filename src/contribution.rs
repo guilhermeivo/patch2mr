@@ -82,8 +82,18 @@ impl<'a> Contribution<'a> {
     }
 
     fn parse_version(
+        &self,
         version: &str
     ) -> Result<usize, Box<dyn std::error:: Error>> {
+        let version_index = self.iter_versions().enumerate().find(|(_, series)| {
+            series.get_version() == version
+        });
+
+        if let Some(version_index) = version_index {
+            return Ok(version_index.0);
+        }
+
+        // fallback
         let version = version
             .strip_prefix('v')
             .unwrap_or(version)
@@ -117,7 +127,7 @@ impl<'a> Contribution<'a> {
         &self,
         version: &str
     ) -> Result<SeriesView<'a>, Box<dyn std::error::Error>> {
-        let v = Self::parse_version(version)?;
+        let v = self.parse_version(version)?;
 
         let &series_index = self.collection.revision_index
             .get(v)
@@ -140,7 +150,7 @@ impl<'a> Contribution<'a> {
         &self,
         version: &str,
     ) -> Result<impl Iterator<Item = (&Email, Diff<'_>)>, Box<dyn std::error::Error>> {
-        let version = Self::parse_version(version)?;
+        let version = self.parse_version(version)?;
     
         let &series_index = self.collection.revision_index
             .get(version)
@@ -219,8 +229,8 @@ impl<'a> SeriesView<'a> {
         self.series.date
     }
 
-    pub fn get_version(&self) -> u16 {
-        self.series.version
+    pub fn get_version(&self) -> String {
+        format!("v{}", self.series.version)
     }
 
     pub fn len(&self) -> usize {
