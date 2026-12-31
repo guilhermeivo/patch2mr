@@ -217,6 +217,22 @@ impl<'a> Contribution<'a> {
 }
 
 impl ContributionState {
+    pub fn base_commit(
+        &mut self, contribution: &Contribution, version: &str
+    ) -> Result<Option<&Oid>, Box<dyn std::error::Error>> {
+        let series_index = contribution.series_index(version)?;
+
+        Ok(self.base_commit.get(&series_index))
+    }
+
+    pub fn head_commit(
+        &mut self, contribution: &Contribution, version: &str
+    ) -> Result<Option<&Oid>, Box<dyn std::error::Error>> {
+        let series_index = contribution.series_index(version)?;
+
+        Ok(self.head_commit.get(&series_index))
+    }
+
     pub fn set_base_commit(
         &mut self, contribution: &Contribution, version: &str, oid: Oid
     ) -> Result<(), Box<dyn std::error::Error>> {

@@ -58,13 +58,22 @@ impl ConsoleExporter {
     
     fn render(
         &self,
-        contribution: &Contribution
+        contribution: &Contribution,
+        state: &mut ContributionState,
     ) -> Result<String, Box<dyn std::error::Error>> {
         let mut out = String::new();
 
         match self.style {
-            ConsoleStyle::Default => self.render_default(&mut out, contribution),
-            ConsoleStyle::Lore => self.render_lore(&mut out, contribution),
+            ConsoleStyle::Default => self.render_default(
+                &mut out,
+                contribution,
+                state,
+            ),
+            ConsoleStyle::Lore => self.render_lore(
+                &mut out,
+                contribution,
+                state,
+            ),
         }?;
     
         Ok(out)
@@ -74,6 +83,7 @@ impl ConsoleExporter {
         &self,
         out: &mut String,
         contribution: &Contribution,
+        _: &mut ContributionState,
     ) -> Result<(), Box<dyn std::error::Error>> {
         writeln!(out, "{CYAN}{BOLD}Contribution{RESET}")?;
         writeln!(out, "{DIM} │{RESET}")?;
@@ -148,19 +158,25 @@ impl ConsoleExporter {
         &self,
         out: &mut String,
         contribution: &Contribution,
+        state: &mut ContributionState,
     ) -> Result<(), Box<dyn std::error::Error>> {
         if let Some(cover_letter) = contribution.last_version()?.cover_letter() {
             writeln!(out, "{}", cover_letter.key)?;
         }
         for revision in contribution.iter_versions() {
-            let base_commit = revision.series.base_commit
+            let base_commit: String = state.base_commit(
+                contribution, &revision.get_version()
+            )?
                 .and_then(|oid| Some(oid.to_string()))
-                .unwrap_or_default();
-            let base_commit: String = base_commit.chars().take(12).collect();
-            let head_commit = revision.series.head_commit
+                .unwrap_or_default()
+                .chars().take(12).collect();
+            let head_commit: String = state.head_commit(
+                contribution, &revision.get_version()
+            )?
                 .and_then(|oid| Some(oid.to_string()))
-                .unwrap_or_default();
-            let head_commit: String = head_commit.chars().take(12).collect();
+                .unwrap_or_default()
+                .chars().take(12).collect();
+
             let diff = format!("{}..{}", base_commit, head_commit);
             writeln!(out, "Thread overview: {}+ messages ({})", revision.len_all(), diff)?;
             for (j, patch) in revision.iter_all().enumerate() {
@@ -201,9 +217,9 @@ impl Exporter for ConsoleExporter {
         &self,
         _: usize,
         contribution: &Contribution,
-        _: &mut ContributionState,
+        state: &mut ContributionState,
     ) -> Result<(), Self::Error> {
-        let output = self.render(contribution)?;
+        let output = self.render(contribution, state)?;
         
         use std::io::Write;
 
