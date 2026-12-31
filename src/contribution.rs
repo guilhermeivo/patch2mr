@@ -144,15 +144,23 @@ impl<'a> Contribution<'a> {
         self.collection.revision_index.indices.len()
     }
 
+    fn series_index(
+        &self, version: &str
+    ) -> Result<&SeriesIndex, Box<dyn std::error::Error>> {
+        let index = self.parse_version(version)?;
+
+        let series_index = self.collection.revision_index
+            .get(index)
+            .ok_or(format!("Version not found (version {}).", index + 1))?;
+
+        Ok(series_index)
+    }
+
     pub fn version(
         &self,
         version: &str
     ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
-        let v = self.parse_version(version)?;
-
-        let &series_index = self.collection.revision_index
-            .get(v)
-            .ok_or("Version not found.")?;
+        let series_index = self.series_index(version)?;
 
         Ok(self.series_view(series_index.as_usize()))
     }
@@ -171,11 +179,8 @@ impl<'a> Contribution<'a> {
         &self,
         version: &str,
     ) -> Result<impl Iterator<Item = (&Email, Diff<'_>)>, Box<dyn std::error::Error>> {
-        let version = self.parse_version(version)?;
-    
-        let &series_index = self.collection.revision_index
-            .get(version)
-            .ok_or("Version not found.")?;
+        let series_index = self.series_index(version)?;
+
         let series = &self.collection.series[series_index.as_usize()];
     
         let iter = series.patches.iter().filter_map(|&patch_index| {
@@ -215,13 +220,9 @@ impl ContributionState {
     pub fn set_base_commit(
         &mut self, contribution: &Contribution, version: &str, oid: Oid
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let index = contribution.parse_version(version)?;
+        let series_index = contribution.series_index(version)?;
 
-        let &series_index = contribution.collection.revision_index
-            .get(index)
-            .ok_or(format!("Version not found (version {}).", index + 1))?;
-
-        self.base_commit.insert(series_index, oid);
+        self.base_commit.insert(*series_index, oid);
 
         Ok(())
     }
@@ -229,13 +230,9 @@ impl ContributionState {
     pub fn set_head_commit(
         &mut self, contribution: &Contribution, version: &str, oid: Oid
     ) -> Result<(), Box<dyn std::error::Error>> {
-        let index = contribution.parse_version(version)?;
+        let series_index = contribution.series_index(version)?;
 
-        let &series_index = contribution.collection.revision_index
-            .get(index)
-            .ok_or(format!("Version not found (version {}).", index + 1))?;
-
-        self.head_commit.insert(series_index, oid);
+        self.head_commit.insert(*series_index, oid);
 
         Ok(())
     }
