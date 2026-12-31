@@ -67,7 +67,7 @@ use email::Email;
 pub use collection::Collection;
 use revision::SeriesIndex;
 
-use git2::{Oid, Diff};
+use git2::{Error, Oid, Diff};
 
  #[derive(Debug)]
 pub struct Contribution<'a> {
@@ -83,6 +83,18 @@ pub struct ContributionState {
 pub struct SeriesView<'a> {
     pub series: &'a PatchSeries,
     collection: &'a Collection<'a>,
+}
+
+pub fn diff<'a>(
+    collection: &'a Collection<'a>,
+    patch: &Email
+) -> Result<Diff<'a>, Error> {
+    let buffer = collection.bodies
+        .get(&(patch.file, patch.row))
+        .map(String::as_str)
+        .unwrap_or("");
+
+    Diff::from_buffer(buffer.as_bytes())
 }
 
 impl<'a> Contribution<'a> {
@@ -168,11 +180,8 @@ impl<'a> Contribution<'a> {
     
         let iter = series.patches.iter().filter_map(|&patch_index| {
             let patch = &self.collection.emails[patch_index.as_usize()];
-            let buffer = self.collection.bodies
-                .get(&(patch.file, patch.row))
-                .map(String::as_str)?;
-    
-            let diff = Diff::from_buffer(buffer.as_bytes()).ok()?;
+            let diff = diff(self.collection, patch).ok()?;
+
             Some((patch, diff))
         });
     
@@ -190,6 +199,10 @@ impl<'a> Contribution<'a> {
             .unwrap_or((raw_patch, ""));
 
         header_and_msg
+    }
+
+    pub fn diff(&self, patch: &Email) -> Result<Diff<'_>, Error> {
+        diff(self.collection, patch)
     }
 
     pub fn body_html(&self, patch: &Email) -> String {
@@ -245,12 +258,7 @@ impl<'a> SeriesView<'a> {
     pub fn iter(&self) -> impl Iterator<Item = &'a Email> {
         self.iter_all()
             .filter(|patch| {
-                let buffer = self.collection.bodies
-                    .get(&(patch.file, patch.row))
-                    .map(String::as_str)
-                    .unwrap_or("");
-        
-                Diff::from_buffer(buffer.as_bytes()).is_ok()
+                diff(self.collection, patch).is_ok()
             })
     }
 
