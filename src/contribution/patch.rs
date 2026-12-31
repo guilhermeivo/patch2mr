@@ -29,7 +29,6 @@ impl EmailIndex {
 #[derive(Debug)]
 pub struct Collection {
     pub emails: Vec<Email>,
-    pub lists: Vec<Vec<EmailIndex>>,
 }
 
 /// Deduplicate cross-posts across multiple lists and retain only emails
@@ -40,7 +39,6 @@ pub fn build_collection(
     // avoid creating a HashMap that contains a large struct
     let mut seen: HashSet<String> = HashSet::new();
     let mut emails: Vec<Email> = Vec::new();
-    let mut lists = Vec::new();
 
     for list_emails in per_file {
         for email in list_emails {
@@ -60,15 +58,7 @@ pub fn build_collection(
     emails.sort_unstable_by_key(|x| (x.date, x.file, x.row));
     emails.shrink_to_fit();
 
-    emails.iter().enumerate().for_each(|(email_index, email)| {
-        let index = email.file as usize;
-        
-        lists.resize_with(index + 1, Vec::new);
-        lists[index].push(EmailIndex(email_index));
-    });
-
     Ok(Collection {
         emails,
-        lists,
     })
 }
