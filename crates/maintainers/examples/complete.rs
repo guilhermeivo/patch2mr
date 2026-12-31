@@ -17,8 +17,7 @@ impl Role for ProjectRole {}
 const BASE_PATH: &str = env!("CARGO_MANIFEST_DIR");
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let path = PathBuf::from(BASE_PATH)
-        .join("tests/fixtures");
+    let path = PathBuf::from(BASE_PATH).join("tests/fixtures");
 
     if !path.is_dir() {
         return Err(

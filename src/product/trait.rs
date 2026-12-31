@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use crate::contribution::{ContributionState, Contribution};
+use crate::contribution::{Contribution, ContributionState};
 
 pub trait Exporter {
     type Error;
@@ -26,7 +26,7 @@ pub trait Exporter {
         &self,
         iid: usize,
         contribution: &Contribution,
-        state: &mut ContributionState
+        state: &mut ContributionState,
     ) -> Result<(), Self::Error>;
 
     fn finalize(&self) -> Result<(), Self::Error> {

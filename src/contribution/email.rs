@@ -71,7 +71,8 @@ impl Email {
             let seq = self.seq.unwrap_or((0, 0));
             if seq.1 > 0 {
                 let width = seq.1.to_string().len();
-                write!(prefix_, " {:0width$}/{:0width$}", seq.0, seq.1).unwrap();
+                write!(prefix_, " {:0width$}/{:0width$}", seq.0, seq.1)
+                    .unwrap();
             };
         }
         if self.types.contains(&EmailType::Patch) {
@@ -80,16 +81,16 @@ impl Email {
         prefix_
     }
 
-    pub fn revision_key(&self) -> (String, String) {(
-        self.from.addr_spec.to_string(),
-        self.norm_title().to_string(),
-    )}
+    pub fn revision_key(&self) -> (String, String) {
+        (
+            self.from.addr_spec.to_string(),
+            self.norm_title().to_string(),
+        )
+    }
 
-    pub fn series_key(&self) -> (&str, u16, String) {(
-        self.key.as_str(),
-        self.version,
-        self.from.to_string(),
-    )}
+    pub fn series_key(&self) -> (&str, u16, String) {
+        (self.key.as_str(), self.version, self.from.to_string())
+    }
 }
 
 pub fn process_meta(
@@ -112,15 +113,13 @@ pub fn process_meta(
     let parent = in_reply.or(last_ref);
     let key = first_ref.or(in_reply).unwrap_or(&id);
 
-    let is_patch = record.has_patch_tag(index) &&
-                   !record.has_response_tag(index) &&
-                   !record.has_forward_tag(index);
+    let is_patch = record.has_patch_tag(index)
+        && !record.has_response_tag(index)
+        && !record.has_forward_tag(index);
 
     let mut approvals = Vec::new();
     for trailer in record.trailers_iter(index) {
-        let a = trailer.attr
-            .trim_end_matches(':')
-            .to_ascii_lowercase();
+        let a = trailer.attr.trim_end_matches(':').to_ascii_lowercase();
 
         if matches!(a.as_str(), "reviewed-by" | "acked-by" | "tested-by") {
             approvals.push(NameAddr::new(trailer.id));
@@ -153,8 +152,16 @@ pub fn process_meta(
         types,
         version: record.patch_version(index),
         seq: record.patchset_sequence_number(index),
-        title: if is_patch { record.title(index).unwrap().to_owned() } else { String::new() },
-        sha1: if is_patch { record.sha(index).unwrap().to_owned() } else { String::new() },
+        title: if is_patch {
+            record.title(index).unwrap().to_owned()
+        } else {
+            String::new()
+        },
+        sha1: if is_patch {
+            record.sha(index).unwrap().to_owned()
+        } else {
+            String::new()
+        },
 
         approvals,
     }))

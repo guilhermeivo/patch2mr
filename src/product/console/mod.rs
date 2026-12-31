@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use crate::contribution::{ContributionState, Contribution};
+use crate::contribution::{Contribution, ContributionState};
 use crate::product::r#trait::Exporter;
 
 use std::fmt::Write;
@@ -40,22 +40,18 @@ pub enum ConsoleStyle {
 }
 
 pub struct ConsoleExporter {
-    style: ConsoleStyle
+    style: ConsoleStyle,
 }
 
 impl ConsoleExporter {
     pub fn new(style: ConsoleStyle) -> Self {
-        Self {
-            style
-        }
+        Self { style }
     }
 
     fn hyperlink(url: &str, text: &str) -> String {
-        format!(
-            "{OSC8_START}{url}\x1b\\{BOLD}{text}{RESET}{OSC8_END}"
-        )
+        format!("{OSC8_START}{url}\x1b\\{BOLD}{text}{RESET}{OSC8_END}")
     }
-    
+
     fn render(
         &self,
         contribution: &Contribution,
@@ -64,18 +60,14 @@ impl ConsoleExporter {
         let mut out = String::new();
 
         match self.style {
-            ConsoleStyle::Default => self.render_default(
-                &mut out,
-                contribution,
-                state,
-            ),
-            ConsoleStyle::Lore => self.render_lore(
-                &mut out,
-                contribution,
-                state,
-            ),
+            ConsoleStyle::Default => {
+                self.render_default(&mut out, contribution, state)
+            }
+            ConsoleStyle::Lore => {
+                self.render_lore(&mut out, contribution, state)
+            }
         }?;
-    
+
         Ok(out)
     }
 
@@ -89,33 +81,40 @@ impl ConsoleExporter {
         writeln!(out, "{DIM} │{RESET}")?;
         writeln!(out, "{DIM} │ 'process{RESET}")?;
         writeln!(out, "{DIM} │{RESET}")?;
-    
+
         for (i, revision) in contribution.iter_versions().enumerate() {
             let is_last_revision = i == contribution.len_versions() - 1;
             writeln!(
                 out,
                 " {DIM}{}─{RESET} {YELLOW}{BOLD}Revision ({}){RESET}",
-                if !is_last_revision {"├"} else {"└"},
+                if !is_last_revision { "├" } else { "└" },
                 revision.get_version()
             )?;
             for (j, patch) in revision.iter().enumerate() {
-                let link_lore = format!("https://lore.kernel.org/all/{}", patch.id);
+                let link_lore = format!(
+                    "https://lore.kernel.org/all/{}",
+                    patch.id,
+                )
+                ;
                 
                 let is_last_patch = j == revision.len() - 1;
                 let mut subject = String::new();
                 write!(subject, "{} ", patch.prefix())?;
-    
+
                 let width = subject.len();
                 let mut max_width = DEFAULT_TERMINAL_WIDTH
                     .saturating_sub(width + TREE_PREFIX_WIDTH);
                 if patch.title.len() > max_width {
-                    while max_width > 0 && !(patch.title.as_bytes()[max_width] as char).is_whitespace() {
+                    while max_width > 0
+                        && !(patch.title.as_bytes()[max_width] as char)
+                            .is_whitespace()
+                    {
                         max_width -= 1;
                     }
-                    
+
                     let first = patch.title[..max_width].trim();
                     let rest = patch.title[max_width..].trim();
-    
+
                     write!(
                         subject,
                         "{WHITE}{}{RESET}\n",
@@ -124,8 +123,8 @@ impl ConsoleExporter {
                     write!(
                         subject,
                         " {DIM}{}{RESET}   {DIM}{}{RESET}  {:width$}{WHITE}{}{RESET}",
-                        if !is_last_revision {"│"} else {""},
-                        if !is_last_patch {"│"} else {""},
+                        if !is_last_revision { "│" } else { "" },
+                        if !is_last_patch { "│" } else { "" },
                         " ",
                         Self::hyperlink(&link_lore, rest)
                     )?;
@@ -136,16 +135,16 @@ impl ConsoleExporter {
                         Self::hyperlink(&link_lore, &patch.title)
                     )?;
                 }
-                
+
                 writeln!(
                     out,
                     " {DIM}{}{RESET}   {DIM}{}─{RESET} {}",
-                    if !is_last_revision {"│"} else {""},
-                    if !is_last_patch {"├"} else {"└"},
+                    if !is_last_revision { "│" } else { "" },
+                    if !is_last_patch { "├" } else { "└" },
                     subject
                 )?;
             }
-    
+
             if !is_last_revision {
                 writeln!(out, " {DIM}│{RESET} ")?;
             }
@@ -160,25 +159,35 @@ impl ConsoleExporter {
         contribution: &Contribution,
         state: &mut ContributionState,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        if let Some(cover_letter) = contribution.last_version()?.cover_letter() {
+        if let Some(cover_letter) = contribution
+            .last_version()?
+            .cover_letter()
+        {
             writeln!(out, "{}", cover_letter.key)?;
         }
         for revision in contribution.iter_versions() {
-            let base_commit: String = state.base_commit(
-                contribution, &revision.get_version()
-            )?
+            let base_commit: String = state
+                .base_commit(contribution, &revision.get_version())?
                 .and_then(|oid| Some(oid.to_string()))
                 .unwrap_or_default()
-                .chars().take(12).collect();
-            let head_commit: String = state.head_commit(
-                contribution, &revision.get_version()
-            )?
+                .chars()
+                .take(12)
+                .collect();
+            let head_commit: String = state
+                .head_commit(contribution, &revision.get_version())?
                 .and_then(|oid| Some(oid.to_string()))
                 .unwrap_or_default()
-                .chars().take(12).collect();
+                .chars()
+                .take(12)
+                .collect();
 
             let diff = format!("{}..{}", base_commit, head_commit);
-            writeln!(out, "Thread overview: {}+ messages ({})", revision.len_all(), diff)?;
+            writeln!(
+                out,
+                "Thread overview: {}+ messages ({})",
+                revision.len_all(),
+                diff
+            )?;
             for (j, patch) in revision.iter_all().enumerate() {
                 let date = chrono::DateTime::from_timestamp_micros(patch.date)
                     .unwrap_or_default()
@@ -189,12 +198,12 @@ impl ConsoleExporter {
                     Some(last_patch) if last_patch.title == patch.title => "\"",
                     _ => &patch.title,
                 };
-                
+
                 write!(
                     out,
                     "{} {}{} {}",
                     date,
-                    if j == 0 {""} else {"` "},
+                    if j == 0 { "" } else { "` " },
                     patch.prefix(),
                     title
                 )?;
@@ -220,7 +229,7 @@ impl Exporter for ConsoleExporter {
         state: &mut ContributionState,
     ) -> Result<(), Self::Error> {
         let output = self.render(contribution, state)?;
-        
+
         use std::io::Write;
 
         // TODO: This could be done outside the critical zone
@@ -228,7 +237,7 @@ impl Exporter for ConsoleExporter {
         let mut stdout = stdout.lock();
 
         stdout.write_all(output.as_bytes())?;
-    
+
         Ok(())
     }
 }

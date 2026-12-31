@@ -13,18 +13,18 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+use super::email::Email;
 use super::patch_series::PatchSeries;
 use super::revision::Revision;
-use super::email::Email;
 
 use std::collections::HashMap;
 
- #[derive(Debug)]
+#[derive(Debug)]
 pub struct Collection<'a> {
     pub emails: &'a [Email],
     pub series: &'a [PatchSeries],
     pub revision_index: &'a Revision,
-    pub bodies: &'a HashMap<(u32, u32), String>
+    pub bodies: &'a HashMap<(u32, u32), String>,
 }
 
 impl<'a> Collection<'a> {
@@ -32,8 +32,13 @@ impl<'a> Collection<'a> {
         emails: &'a [Email],
         series: &'a [PatchSeries],
         revision_index: &'a Revision,
-        bodies: &'a HashMap<(u32, u32), String>
+        bodies: &'a HashMap<(u32, u32), String>,
     ) -> Self {
-        Self { emails, series, revision_index, bodies }
+        Self {
+            emails,
+            series,
+            revision_index,
+            bodies,
+        }
     }
 }

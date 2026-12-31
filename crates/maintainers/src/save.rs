@@ -13,10 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use super::model::{
-    Role,
-    MaintainersTable,
-};
+use super::model::{MaintainersTable, Role};
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -25,7 +22,7 @@ use std::path::Path;
 pub trait TableSaver<T: Role> {
     fn save(
         &self,
-        table: &MaintainersTable<T>
+        table: &MaintainersTable<T>,
     ) -> Result<(), Box<dyn std::error::Error>>;
 }
 
@@ -38,7 +35,7 @@ pub struct JsonSaver<'a> {
 impl<'a, T: Role> TableSaver<T> for JsonSaver<'a> {
     fn save(
         &self,
-        table: &MaintainersTable<T>
+        table: &MaintainersTable<T>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let mut output_path = self.output.to_path_buf();
         output_path.push("maintainers.json");
@@ -62,7 +59,7 @@ pub struct MaintainersSaver<'a> {
 impl<'a, T: Role> TableSaver<T> for MaintainersSaver<'a> {
     fn save(
         &self,
-        table: &MaintainersTable<T>
+        table: &MaintainersTable<T>,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let mut by_key: Vec<_> = table.0.iter().collect();
         by_key.sort_by_key(|&(k, _)| k);
@@ -73,8 +70,11 @@ impl<'a, T: Role> TableSaver<T> for MaintainersSaver<'a> {
         let file = File::create(output_path)?;
         let mut writer = BufWriter::new(file);
 
-        writeln!(writer, "Maintainers List\n\
-            ----------------\n")?;
+        writeln!(
+            writer,
+            "Maintainers List\n\
+            ----------------\n"
+        )?;
 
         for (_, maintainer) in by_key.iter() {
             writeln!(writer, "{}", maintainer)?;
@@ -88,7 +88,7 @@ impl<'a, T: Role> TableSaver<T> for MaintainersSaver<'a> {
 impl<T: Role> MaintainersTable<T> {
     pub fn save_with<E: TableSaver<T>>(
         &self,
-        saver: &E
+        saver: &E,
     ) -> Result<(), Box<dyn std::error::Error>> {
         saver.save(self)
     }

@@ -66,7 +66,6 @@
 pub mod message_format;
 pub mod uri;
 
-
 #[doc(inline)]
 pub use uri::Uri;
 

@@ -14,19 +14,17 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use rfc::message_format::address::{AddrSpec, NameAddr};
-use rfc::uri::{UriString, Uri};
+use rfc::uri::{Uri, UriString};
 
-use std::fmt;
 use std::collections::HashMap;
+use std::fmt;
 use std::str::FromStr;
 
-use serde::{Deserialize, Serialize};
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Default, Serialize, Deserialize)]
-#[serde(bound(
-    deserialize = "T: DeserializeOwned"
-))]
+#[serde(bound(deserialize = "T: DeserializeOwned"))]
 pub struct MaintainersTable<T: Role>(pub HashMap<String, MaintainerEntry<T>>);
 
 impl<T: Role> MaintainersTable<T> {
@@ -37,15 +35,15 @@ impl<T: Role> MaintainersTable<T> {
 
 pub struct MaintainersStats {
     additional: Vec<String>,
-    missing: Vec<String>
+    missing: Vec<String>,
 }
 
 impl MaintainersStats {
-    pub fn new(
-        additional: Vec<String>,
-        missing: Vec<String>
-    ) -> Self {
-        Self { additional, missing }
+    pub fn new(additional: Vec<String>, missing: Vec<String>) -> Self {
+        Self {
+            additional,
+            missing,
+        }
     }
 }
 
@@ -98,9 +96,9 @@ impl FromStr for MaintainerStatus {
 
     fn from_str(input: &str) -> Result<MaintainerStatus, Self::Err> {
         match input.to_lowercase().replace(" ", "").as_str() {
-            "supported"  => Ok(MaintainerStatus::Supported),
-            "maintained"  => Ok(MaintainerStatus::Maintained),
-            "oddfixes"  => Ok(MaintainerStatus::OddFixes),
+            "supported" => Ok(MaintainerStatus::Supported),
+            "maintained" => Ok(MaintainerStatus::Maintained),
+            "oddfixes" => Ok(MaintainerStatus::OddFixes),
             "orphan" => Ok(MaintainerStatus::Orphan),
             "obsolete" => Ok(MaintainerStatus::Obsolete),
             _ => Err(()),
@@ -160,11 +158,11 @@ pub struct ContentPattern(String);
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
 pub struct ListRef {
     pub addr: AddrSpec,
-    pub note: Option<String>
+    pub note: Option<String>,
 }
 
 /// Defines the role associated with a source control management (SCM) tree.
-/// 
+///
 /// # Examples
 ///
 /// A project may define its own set of SCM tree roles:
@@ -184,16 +182,12 @@ pub struct ListRef {
 /// impl Role for ProjectRole {}
 /// ```
 pub trait Role:
-    std::fmt::Debug
-    + Serialize
-    + DeserializeOwned
-    + Default
-    + PartialEq {}
+    std::fmt::Debug + Serialize + DeserializeOwned + Default + PartialEq
+{
+}
 
 #[derive(Serialize, Deserialize, Debug, PartialEq)]
-#[serde(bound(
-    deserialize = "T: DeserializeOwned"
-))]
+#[serde(bound(deserialize = "T: DeserializeOwned"))]
 pub struct TreeRef<T: Role> {
     pub uri: Uri,
     pub branch: Option<String>,
@@ -202,9 +196,7 @@ pub struct TreeRef<T: Role> {
 
 /// Extracted from the MAINTAINERS file in the Linux tree [2]
 #[derive(Serialize, Deserialize, Debug, Default)]
-#[serde(bound(
-    deserialize = "T: DeserializeOwned"
-))]
+#[serde(bound(deserialize = "T: DeserializeOwned"))]
 pub struct MaintainerEntry<T: Role> {
     pub name: String,
     pub mail: Vec<NameAddr>,                   // M:
@@ -232,14 +224,14 @@ impl<T: Role> MaintainerEntry<T> {
                 if !self.mail.contains(&name_addr) {
                     self.mail.push(name_addr);
                 }
-            },
+            }
             "R" => {
                 let name_addr = NameAddr::new(value);
 
                 if !self.reviewer.contains(&name_addr) {
                     self.reviewer.push(name_addr);
                 }
-            },
+            }
             "L" => {
                 let (addr, notes) = value.split_once(' ')
                     .unwrap_or((value, ""));
@@ -249,35 +241,38 @@ impl<T: Role> MaintainerEntry<T> {
                     note: if notes.is_empty() {
                         None
                     } else {
-                        Some(notes
-                            .trim_start_matches('(')
-                            .trim_end_matches(')')
-                            .to_string())
-                    }
+                        Some(
+                            notes
+                                .trim_start_matches('(')
+                                .trim_end_matches(')')
+                                .to_string()
+                        )
+                    },
                 };
 
                 if !self.mailing_list.contains(&list_ref) {
                     self.mailing_list.push(list_ref);
                 }
-            },
+            }
             "S" => {
                 self.status = MaintainerStatus::from_str(value)
                     .unwrap_or_default()
-            },
+            }
             "W" => {
                 let webpage = value.to_string();
 
                 if !self.webpage.contains(&webpage) {
                     self.webpage.push(webpage);
                 }
-            },
-            "Q" => { self.patchwork = Some(value.to_string()) },
-            "B" => { self.bugs = Some(value.to_string()) },
-            "C" => { self.chat = Some(value.to_string()) },
-            "P" => { self.documentation = Some(value.to_string()) },
+            }
+            "Q" => self.patchwork = Some(value.to_string()),
+            "B" => self.bugs = Some(value.to_string()),
+            "C" => self.chat = Some(value.to_string()),
+            "P" => self.documentation = Some(value.to_string()),
             "T" => {
                 let scm = value;
-                let uri_string = scm.split_once(' ')
+                let uri_string = scm
+                    .split_once(' ')
                     .map_or(scm, |(_, uri_string)| uri_string);
 
                 let uri = Uri::new(uri_string);
@@ -285,28 +280,30 @@ impl<T: Role> MaintainerEntry<T> {
                     uri: uri.clone(),
                     branch: if !&uri.fragment.is_empty() {
                         Some(uri.fragment)
-                    } else { None },
-                    role: T::default()
+                    } else {
+                        None
+                    },
+                    role: T::default(),
                 };
 
                 if !self.scm.contains(&tree_ref) {
                     self.scm.push(tree_ref);
                 }
-            },
+            }
             "F" => {
                 let files = value.into();
 
                 if !self.files.contains(&files) {
                     self.files.push(files);
                 }
-            },
+            }
             "X" => {
                 let files = value.into();
 
                 if !self.exclude_files.contains(&files) {
                     self.exclude_files.push(files);
                 }
-            },
+            }
             _ => {}
         }
     }

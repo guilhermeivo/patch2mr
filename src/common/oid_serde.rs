@@ -18,10 +18,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 pub fn serialize<S: Serializer>(
     oid: &Option<Oid>,
-    serializer: S
+    serializer: S,
 ) -> Result<S::Ok, S::Error> {
-    oid.map(|id| id.to_string())
-        .serialize(serializer)
+    oid.map(|id| id.to_string()).serialize(serializer)
 }
 
 pub fn deserialize<'de, D: Deserializer<'de>>(

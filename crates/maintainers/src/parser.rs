@@ -13,22 +13,17 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use super::model::{
-    Role,
-    MaintainerEntry,
-    MaintainersTable,
-    MaintainersStats,
-};
+use super::model::{MaintainerEntry, MaintainersStats, MaintainersTable, Role};
 
-use std::hash::Hash;
-use std::collections::{HashSet, HashMap};
+use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::hash::Hash;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 
-use serde::de::DeserializeOwned;
 use git2::{Oid, Repository};
 use glob::Pattern;
+use serde::de::DeserializeOwned;
 
 const MAINTAINERS_FILE: &str = "MAINTAINERS";
 
@@ -71,7 +66,7 @@ fn is_section_entry(value: &str) -> bool {
 /// Processing the MAINTAINERS file for the current version of git
 fn process_maintainers_str<T: Role>(
     maintainers: &mut MaintainersTable<T>,
-    text: &str
+    text: &str,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut lines = text.lines().peekable();
     let mut actual_key: Option<String> = None;
@@ -89,7 +84,8 @@ fn process_maintainers_str<T: Role>(
                 // Consider also comparing mailing list names, Git tree names,
                 // etc.
                 actual_key = Some(slugify(&line));
-                let actual_maintainer = maintainers.0
+                let actual_maintainer = maintainers
+                    .0
                     .entry(actual_key.clone().unwrap())
                     .or_default();
                 actual_maintainer.name = line.to_string();
@@ -97,8 +93,12 @@ fn process_maintainers_str<T: Role>(
         }
 
         let Some(ak) = &actual_key else { continue };
-        let Some(maintainer) = maintainers.0.get_mut(ak) else { continue };
-        let Some((key, value)) = line.split_once(':') else { continue };
+        let Some(maintainer) = maintainers.0.get_mut(ak) else {
+            continue;
+        };
+        let Some((key, value)) = line.split_once(':') else {
+            continue;
+        };
 
         maintainer.parse_entry(key, value.trim());
     }
@@ -107,7 +107,7 @@ fn process_maintainers_str<T: Role>(
 }
 
 pub fn process_path<P: AsRef<Path>, T: Role>(
-    path: P
+    path: P,
 ) -> Result<MaintainersTable<T>, Box<dyn std::error::Error>> {
     let mut path: PathBuf = path.as_ref().to_path_buf();
     path.push(MAINTAINERS_FILE);
@@ -123,14 +123,14 @@ pub fn process_path<P: AsRef<Path>, T: Role>(
 
 pub fn process_blobs<T: Role>(
     repo: &Repository,
-    blobs: Vec<Oid>
+    blobs: Vec<Oid>,
 ) -> Result<MaintainersTable<T>, Box<dyn std::error::Error>> {
     let mut table = MaintainersTable::new();
 
     for blob in &blobs {
         let blob = repo.find_blob(*blob)?;
         let text = String::from_utf8_lossy(blob.content());
-    
+
         process_maintainers_str(&mut table, &text)?;
     }
 
@@ -138,10 +138,10 @@ pub fn process_blobs<T: Role>(
 }
 
 pub fn try_read<P: AsRef<Path>, T>(
-    path: P
+    path: P,
 ) -> Result<Option<MaintainersTable<T>>, Box<dyn std::error::Error>>
 where
-    T: Role + DeserializeOwned
+    T: Role + DeserializeOwned,
 {
     let mut path: PathBuf = path.as_ref().to_path_buf();
     path.push("maintainers.json");
@@ -161,7 +161,7 @@ impl<R: Role> MaintainersTable<R> {
     pub fn filter_by_list_impl(
         &mut self,
         lists: &mut Vec<String>,
-        options: FilterListOptions
+        options: FilterListOptions,
     ) -> MaintainersStats {
         let mut additional_lists = Vec::new();
         let mut extends_lists = Vec::new();
@@ -173,7 +173,7 @@ impl<R: Role> MaintainersTable<R> {
                     .find(|ml| list_name == ml.addr.local_part.as_str())
                     .map(|_| maintainer)
             });
-    
+
             if found.is_none() && !additional_lists.contains(list_name) {
                 additional_lists.push(list_name.into());
             }
@@ -187,12 +187,12 @@ impl<R: Role> MaintainersTable<R> {
                         for m_file in &m.files {
                             let m_file = m_file.to_str();
                             let m_pattern = Pattern::new(&m_file).unwrap();
-    
+
                             for file in &maintainer.files {
                                 if !m_pattern.matches(&file.to_str()) {
                                     continue;
                                 }
-    
+
                                 for addr_spec in &m.mailing_list {
                                     let list = &addr_spec.addr.local_part;
                                     if !extends_lists.contains(list) {
@@ -204,7 +204,7 @@ impl<R: Role> MaintainersTable<R> {
                     }
                 }
             }
-    
+
             found.is_some()
         });
 
@@ -222,7 +222,7 @@ impl<R: Role> MaintainersTable<R> {
                 let found = lists
                     .iter()
                     .any(|list_name| list_name == &ml.addr.local_part);
-    
+
                 if !found && !missing_lists.contains(&ml.addr.local_part) {
                     missing_lists.push(ml.addr.local_part.clone());
                 }
@@ -232,30 +232,26 @@ impl<R: Role> MaintainersTable<R> {
             self.0.remove(list);
         }
 
-        MaintainersStats::new(
-            additional_lists,
-            missing_lists,
-        )
+        MaintainersStats::new(additional_lists, missing_lists)
     }
 
     pub fn normalize_entries<T, K, V>(
         &mut self,
         mut get_list: impl FnMut(&mut MaintainerEntry<R>) -> &mut Vec<T>,
         mut extract: impl for<'a> FnMut(&'a mut T) -> (K, &'a mut V),
-    )
-    where
+    ) where
         K: Eq + Hash,
         V: Clone,
     {
         let mut latest = HashMap::new();
-    
+
         for m in self.0.values_mut() {
             for item in get_list(m).iter_mut() {
                 let (key, val) = extract(item);
                 latest.insert(key, val.clone());
             }
         }
-    
+
         for m in self.0.values_mut() {
             for item in get_list(m).iter_mut() {
                 let (key, val) = extract(item);
@@ -270,18 +266,15 @@ impl<R: Role> MaintainersTable<R> {
         &mut self,
         mut get_list: impl FnMut(&mut MaintainerEntry<R>) -> &mut Vec<T>,
         mut extract: impl for<'a> FnMut(&'a mut T) -> K,
-    )
-    where
+    ) where
         K: Eq + Hash,
     {
         for m in self.0.values_mut() {
             let list = get_list(m);
             let mut seen = HashSet::new();
-    
+
             list.reverse();
-            list.retain_mut(|item| {
-                seen.insert(extract(item))
-            });
+            list.retain_mut(|item| seen.insert(extract(item)));
             list.reverse();
         }
     }

@@ -16,7 +16,7 @@
 use std::collections::HashSet;
 use std::path::Path;
 
-use git2::{Repository, Oid, Sort};
+use git2::{Oid, Repository, Sort};
 
 #[derive(Debug)]
 pub struct Version {
@@ -26,7 +26,7 @@ pub struct Version {
 
 pub fn file_versions(
     repo: &Repository,
-    path: &str
+    path: &str,
 ) -> Result<Vec<Version>, git2::Error> {
     let mut walk = repo.revwalk()?;
     walk.push_head()?;
@@ -45,7 +45,7 @@ pub fn file_versions(
         if seen.insert(entry.id()) {
             out.push(Version {
                 commit: commit.id(),
-                blob: entry.id()
+                blob: entry.id(),
             });
         }
     }

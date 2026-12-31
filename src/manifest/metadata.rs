@@ -13,11 +13,11 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use std::path::Path;
 use std::fs::File;
+use std::path::Path;
 
-use serde::Serialize;
 use git2::Repository;
+use serde::Serialize;
 
 #[derive(Serialize)]
 pub struct ManifestMetadata {
@@ -73,12 +73,10 @@ impl TreeMetadata {
         let commit = repo
             .head()
             .ok()
-            .and_then(|head| {
-                head.peel_to_commit().ok()
-            })
+            .and_then(|head| head.peel_to_commit().ok())
             .map(|commit| commit.id().to_string())
             .unwrap_or_default();
-        
+
         Self {
             repository: remote
                 .ok()

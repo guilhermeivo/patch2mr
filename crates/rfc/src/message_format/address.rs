@@ -18,7 +18,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 /// Represents a `addr-spec` from RFC 5322.
-/// 
+///
 /// simplified example:
 ///
 ///```text
@@ -46,7 +46,7 @@ impl AddrSpec {
         };
         AddrSpec {
             local_part: local_part.to_string(),
-            domain: domain.to_string()
+            domain: domain.to_string(),
         }
     }
 }
@@ -70,12 +70,13 @@ impl NameAddr {
 
         let Some((display_name, addr_spec)) = name_addr
             .trim_matches('>')
-            .split_once('<') else {
-                return Self {
-                    display_name: None,
-                    addr_spec: AddrSpec::new(&name_addr),
-                };
+            .split_once('<')
+        else {
+            return Self {
+                display_name: None,
+                addr_spec: AddrSpec::new(&name_addr),
             };
+        };
         let display_name = display_name.trim().trim_matches('"').to_string();
         let display_name = if !display_name.is_empty() {
             Some(display_name)
@@ -100,10 +101,11 @@ impl NameAddr {
 impl fmt::Display for NameAddr {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match &self.display_name {
-            Some(display_name) => write!(f, "{} <{}>", display_name, self.addr_spec),
+            Some(display_name) => {
+                write!(f, "{} <{}>", display_name, self.addr_spec)
+            }
             None => write!(f, "<{}>", self.addr_spec),
         }
-
     }
 }
 
@@ -130,7 +132,9 @@ mod tests {
 
     #[test]
     fn should_parse_name_addr_with_quotes() {
-        let addr = NameAddr::new("\"Joe Q. Public\" <john.q.public@example.com>");
+        let addr = NameAddr::new(
+            "\"Joe Q. Public\" <john.q.public@example.com>"
+        );
 
         assert_eq!(addr.display_name, Some("Joe Q. Public".to_string()));
         assert_eq!(addr.local_part(), "john.q.public");

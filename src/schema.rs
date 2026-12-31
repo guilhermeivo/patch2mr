@@ -14,8 +14,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use std::collections::HashMap;
-use std::fs;
 use std::ffi::OsStr;
+use std::fs;
 use std::path::{Path, PathBuf};
 
 use jsonschema::Validator;
@@ -29,7 +29,7 @@ pub fn schema_dir() -> PathBuf {
 }
 
 fn get_schemas_path<P: AsRef<Path>>(
-    path: P
+    path: P,
 ) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
     let mut files = Vec::new();
 
@@ -55,7 +55,7 @@ fn get_schemas_path<P: AsRef<Path>>(
 }
 
 pub fn get_schemas<P: AsRef<Path>>(
-    schema_path: P
+    schema_path: P,
 ) -> Result<HashMap<String, serde_json::Value>, Box<dyn std::error::Error>> {
     let mut schemas: HashMap<String, serde_json::Value> = HashMap::new();
 
@@ -63,16 +63,20 @@ pub fn get_schemas<P: AsRef<Path>>(
 
     for path in &paths {
         let schema_contents = fs::read_to_string(&path)?;
-        let schema_json: serde_json::Value = serde_json::from_str(&schema_contents)?;
+        let schema_json: serde_json::Value = serde_json::from_str(
+            &schema_contents
+        )?;
 
         let filename = schema_json["title"]
             .as_str()
             .ok_or("A 'title' attribute is required in the JSON schema.")?;
 
         let relative_dir = path.parent().unwrap_or_else(|| Path::new(""));
-        let relative_dir = relative_dir.strip_prefix(&schema_path)
+        let relative_dir = relative_dir
+            .strip_prefix(&schema_path)
             .unwrap_or(relative_dir);
-        let relative_dir = relative_dir.join(&filename)
+        let relative_dir = relative_dir
+            .join(&filename)
             .to_str()
             .ok_or("Schema path contains invalid UTF-8")?
             .to_string();
@@ -84,30 +88,29 @@ pub fn get_schemas<P: AsRef<Path>>(
 }
 
 pub fn get_validators<P: AsRef<Path>>(
-    schema_path: P
+    schema_path: P,
 ) -> Result<HashMap<String, Validator>, Box<dyn std::error::Error>> {
     let schemas = get_schemas(schema_path)?;
     schemas
-            .into_iter()
-            .map(|(relative_dir, schema_json)| {
-                let validator = jsonschema::validator_for(&schema_json)?;
-                Ok((relative_dir, validator))
-            })
-            .collect()
+        .into_iter()
+        .map(|(relative_dir, schema_json)| {
+            let validator = jsonschema::validator_for(&schema_json)?;
+            Ok((relative_dir, validator))
+        })
+        .collect()
 }
 
 pub fn get_json(
-    path: &Path
+    path: &Path,
 ) -> Result<Vec<serde_json::Value>, Box<dyn std::error::Error>> {
     let contents = fs::read_to_string(&path)?;
 
-    let extension = path.extension()
-        .and_then(OsStr::to_str)
-        .unwrap_or("");
+    let extension = path.extension().and_then(OsStr::to_str).unwrap_or("");
     let json_list: Vec<serde_json::Value> = match extension {
         "json" => {
-            vec![serde_json::from_str(&contents)
-                .unwrap_or_else(|e| panic!("Invalid JSON at {:?}: {}", path, e))]
+            vec![serde_json::from_str(&contents).unwrap_or_else(|e| {
+                panic!("Invalid JSON at {:?}: {}", path, e)
+            })]
         }
         "ndjson" => {
             let mut v = Vec::new();
@@ -115,12 +118,13 @@ pub fn get_json(
                 if contents_item.is_empty() {
                     continue;
                 }
-                v.push(serde_json::from_str(&contents_item)
-                    .unwrap_or_else(|e| panic!("Invalid JSON at {:?}: {}", path, e)));
+                v.push(serde_json::from_str(&contents_item).unwrap_or_else(
+                    |e| panic!("Invalid JSON at {:?}: {}", path, e),
+                ));
             }
             v
         }
-        &_ => vec!()
+        &_ => vec![],
     };
 
     Ok(json_list)
@@ -145,7 +149,9 @@ pub fn validate_json(json_list: Vec<serde_json::Value>, validator: Validator) {
     }
 }
 
-pub fn generate_defaults(schema: &serde_json::Value) -> Option<serde_json::Value> {
+pub fn generate_defaults(
+    schema: &serde_json::Value,
+) -> Option<serde_json::Value> {
     if let Some(default) = schema.get("default") {
         return Some(default.clone());
     }
@@ -154,13 +160,16 @@ pub fn generate_defaults(schema: &serde_json::Value) -> Option<serde_json::Value
         Some("object") => {
             let mut result = serde_json::Map::new();
 
-            if let Some(properties) = schema.get("properties")
+            if let Some(properties) = schema
+                .get("properties")
                 .and_then(serde_json::Value::as_object)
             {
                 for (key, property_schema) in properties {
                     match generate_defaults(property_schema) {
-                        Some(value) => { result.insert(key.clone(), value); },
-                        None => {},
+                        Some(value) => {
+                            result.insert(key.clone(), value);
+                        }
+                        None => {}
                     }
                 }
             }

@@ -17,11 +17,11 @@ use arrow_array::types::GenericStringType;
 use arrow_array::{
     Array,
     BooleanArray,
+    GenericByteArray,
     ListArray,
     StringArray,
     TimestampMicrosecondArray,
     UInt16Array,
-    GenericByteArray,
 };
 
 pub struct GenericByteObjectData<K, V> {
@@ -42,12 +42,12 @@ pub trait Record {
     fn date(&self, index: usize) -> i64;
     fn in_reply_to(&self, index: usize) -> Option<&str>;
     fn sha(&self, index: usize) -> Option<&str>;
-    
+
     fn references_iter(&self, index: usize) -> impl Iterator<Item = &str>;
 
     fn trailers_iter(
         &self,
-        index: usize
+        index: usize,
     ) -> impl Iterator<Item = GenericByteObjectData<&str, &str>>;
 }
 
@@ -127,7 +127,11 @@ impl<'a> Record for RecordParquet<'a> {
 
     fn date(&self, index: usize) -> i64 {
         let array = self.date;
-        if array.is_valid(index) { array.value(index) } else { 0 }
+        if array.is_valid(index) {
+            array.value(index)
+        } else {
+            0
+        }
     }
 
     fn in_reply_to(&self, index: usize) -> Option<&str> {
@@ -140,10 +144,7 @@ impl<'a> Record for RecordParquet<'a> {
         array.is_valid(index).then(|| array.value(index))
     }
 
-    fn references_iter(
-        &self,
-        index: usize
-    ) -> impl Iterator<Item = &str> {
+    fn references_iter(&self, index: usize) -> impl Iterator<Item = &str> {
         let (start, end) = if self.references.is_valid(index) {
             let offsets = self.references.value_offsets();
 
@@ -153,15 +154,13 @@ impl<'a> Record for RecordParquet<'a> {
         };
 
         (start..end).filter_map(move |i| {
-            (self.references_v.is_valid(i))
-                .then(|| self.references_v.value(i)
-            )
+            (self.references_v.is_valid(i)).then(|| self.references_v.value(i))
         })
     }
 
     fn trailers_iter(
         &self,
-        index: usize
+        index: usize,
     ) -> impl Iterator<Item = GenericByteObjectData<&str, &str>> {
         let (start, end) = if self.trailers.is_valid(index) {
             let offsets = self.trailers.value_offsets();
@@ -184,7 +183,7 @@ impl<'a> Record for RecordParquet<'a> {
 #[inline]
 pub fn col<'a, T: 'static>(
     b: &'a arrow_array::RecordBatch,
-    n: &str
+    n: &str,
 ) -> Result<&'a T, String> {
     b.column_by_name(n)
         .ok_or_else(|| format!("{n} missing"))?

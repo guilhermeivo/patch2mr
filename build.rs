@@ -52,7 +52,9 @@ fn main() {
             out.push_str("<div class=\"warning\">\n\n");
             out.push_str(&format!("**{kind}:** {first_line}\n"));
 
-            while let Some(next) = lines.next_if(|next| !next.trim().is_empty()) {
+            while let Some(next) = lines.next_if(|next| {
+                !next.trim().is_empty()
+            }) {
                 let next = definitions.replace(next, "[^$2]:");
                 let next = references.replace_all(&next, "[^$1]");
                 out.push_str(next.trim_start());

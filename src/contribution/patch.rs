@@ -34,7 +34,7 @@ pub struct Collection {
 /// Deduplicate cross-posts across multiple lists and retain only emails
 /// belonging to threads that contain at least one patch.
 pub fn build_collection(
-    per_file: Vec<Vec<Email>>
+    per_file: Vec<Vec<Email>>,
 ) -> Result<Collection, Box<dyn std::error::Error>> {
     // avoid creating a HashMap that contains a large struct
     let mut seen: HashSet<String> = HashSet::new();
@@ -58,7 +58,5 @@ pub fn build_collection(
     emails.sort_unstable_by_key(|x| (x.date, x.file, x.row));
     emails.shrink_to_fit();
 
-    Ok(Collection {
-        emails,
-    })
+    Ok(Collection { emails })
 }

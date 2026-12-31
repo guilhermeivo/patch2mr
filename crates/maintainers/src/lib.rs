@@ -30,15 +30,15 @@
 //! [^1]: <https://docs.kernel.org/process/maintainers.html>
 //! [^2]: <https://www.kernel.org/doc/linux/MAINTAINERS>
 
-mod parser;
 mod model;
+mod parser;
 mod save;
 
 pub use parser::maintainers_dir;
 pub use parser::process_blobs;
 pub use parser::process_path;
 
+pub use model::{MaintainersTable, Role, TreeRef};
 pub use parser::FilterListOptions;
 pub use parser::try_read;
-pub use model::{TreeRef, Role, MaintainersTable};
-pub use save::{TableSaver, JsonSaver, MaintainersSaver};
+pub use save::{JsonSaver, MaintainersSaver, TableSaver};

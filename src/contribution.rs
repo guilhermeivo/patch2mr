@@ -54,27 +54,27 @@
 //!      +- Final commits (Git history)
 //!```
 
+mod collection;
 pub mod email;
 pub mod patch;
 pub mod patch_series;
 pub mod revision;
-mod collection;
 
 use std::collections::HashMap;
 
-use patch_series::PatchSeries;
-use email::Email;
 pub use collection::Collection;
+use email::Email;
+use patch_series::PatchSeries;
 use revision::SeriesIndex;
 
-use git2::{Error, Oid, Diff};
+use git2::{Diff, Error, Oid};
 
- #[derive(Debug)]
+#[derive(Debug)]
 pub struct Contribution<'a> {
     collection: &'a Collection<'a>,
 }
 
- #[derive(Default)]
+#[derive(Default)]
 pub struct ContributionState {
     pub base_commit: HashMap<SeriesIndex, Oid>,
     pub head_commit: HashMap<SeriesIndex, Oid>,
@@ -87,9 +87,10 @@ pub struct SeriesView<'a> {
 
 pub fn diff<'a>(
     collection: &'a Collection<'a>,
-    patch: &Email
+    patch: &Email,
 ) -> Result<Diff<'a>, Error> {
-    let buffer = collection.bodies
+    let buffer = collection
+        .bodies
         .get(&(patch.file, patch.row))
         .map(String::as_str)
         .unwrap_or("");
@@ -104,11 +105,12 @@ impl<'a> Contribution<'a> {
 
     fn parse_version(
         &self,
-        version: &str
-    ) -> Result<usize, Box<dyn std::error:: Error>> {
-        let version_index = self.iter_versions().enumerate().find(|(_, series)| {
-            series.get_version() == version
-        });
+        version: &str,
+    ) -> Result<usize, Box<dyn std::error::Error>> {
+        let version_index = self
+            .iter_versions()
+            .enumerate()
+            .find(|(_, series)| series.get_version() == version);
 
         if let Some(version_index) = version_index {
             return Ok(version_index.0);
@@ -135,7 +137,8 @@ impl<'a> Contribution<'a> {
     }
 
     pub fn iter_versions(&self) -> impl Iterator<Item = SeriesView<'_>> {
-        self.collection.revision_index
+        self.collection
+            .revision_index
             .iter()
             .map(|&series_index| self.series_view(series_index.as_usize()))
     }
@@ -145,11 +148,14 @@ impl<'a> Contribution<'a> {
     }
 
     fn series_index(
-        &self, version: &str
+        &self,
+        version: &str,
     ) -> Result<&SeriesIndex, Box<dyn std::error::Error>> {
         let index = self.parse_version(version)?;
 
-        let series_index = self.collection.revision_index
+        let series_index = self
+            .collection
+            .revision_index
             .get(index)
             .ok_or(format!("Version not found (version {}).", index + 1))?;
 
@@ -158,7 +164,7 @@ impl<'a> Contribution<'a> {
 
     pub fn version(
         &self,
-        version: &str
+        version: &str,
     ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
         let series_index = self.series_index(version)?;
 
@@ -166,9 +172,11 @@ impl<'a> Contribution<'a> {
     }
 
     pub fn last_version(
-        &self
+        &self,
     ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
-        let &index = self.collection.revision_index
+        let &index = self
+            .collection
+            .revision_index
             .last()
             .ok_or("No revisions available.")?;
 
@@ -178,23 +186,28 @@ impl<'a> Contribution<'a> {
     pub fn iter_patches(
         &self,
         version: &str,
-    ) -> Result<impl Iterator<Item = (&Email, Diff<'_>)>, Box<dyn std::error::Error>> {
+    ) -> Result<
+        impl Iterator<Item = (&Email, Diff<'_>)>,
+        Box<dyn std::error::Error>,
+    > {
         let series_index = self.series_index(version)?;
 
         let series = &self.collection.series[series_index.as_usize()];
-    
+
         let iter = series.patches.iter().filter_map(|&patch_index| {
             let patch = &self.collection.emails[patch_index.as_usize()];
             let diff = diff(self.collection, patch).ok()?;
 
             Some((patch, diff))
         });
-    
+
         Ok(iter)
     }
 
     pub fn body(&self, patch: &Email) -> &str {
-        let raw_patch = self.collection.bodies
+        let raw_patch = self
+            .collection
+            .bodies
             .get(&(patch.file, patch.row))
             .map(String::as_str)
             .unwrap_or("");
@@ -211,14 +224,15 @@ impl<'a> Contribution<'a> {
     }
 
     pub fn body_html(&self, patch: &Email) -> String {
-        self.body(patch)
-            .replace('\n', "<br/>")
+        self.body(patch).replace('\n', "<br/>")
     }
 }
 
 impl ContributionState {
     pub fn base_commit(
-        &mut self, contribution: &Contribution, version: &str
+        &mut self,
+        contribution: &Contribution,
+        version: &str,
     ) -> Result<Option<&Oid>, Box<dyn std::error::Error>> {
         let series_index = contribution.series_index(version)?;
 
@@ -226,7 +240,9 @@ impl ContributionState {
     }
 
     pub fn head_commit(
-        &mut self, contribution: &Contribution, version: &str
+        &mut self,
+        contribution: &Contribution,
+        version: &str,
     ) -> Result<Option<&Oid>, Box<dyn std::error::Error>> {
         let series_index = contribution.series_index(version)?;
 
@@ -234,7 +250,10 @@ impl ContributionState {
     }
 
     pub fn set_base_commit(
-        &mut self, contribution: &Contribution, version: &str, oid: Oid
+        &mut self,
+        contribution: &Contribution,
+        version: &str,
+        oid: Oid,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let series_index = contribution.series_index(version)?;
 
@@ -244,7 +263,10 @@ impl ContributionState {
     }
 
     pub fn set_head_commit(
-        &mut self, contribution: &Contribution, version: &str, oid: Oid
+        &mut self,
+        contribution: &Contribution,
+        version: &str,
+        oid: Oid,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let series_index = contribution.series_index(version)?;
 
@@ -270,13 +292,12 @@ impl<'a> SeriesView<'a> {
 
     pub fn iter(&self) -> impl Iterator<Item = &'a Email> {
         self.iter_all()
-            .filter(|patch| {
-                diff(self.collection, patch).is_ok()
-            })
+            .filter(|patch| diff(self.collection, patch).is_ok())
     }
 
     pub fn iter_all(&self) -> impl Iterator<Item = &'a Email> {
-        self.series.patches
+        self.series
+            .patches
             .iter()
             .map(|&patch_index| &self.collection.emails[patch_index.as_usize()])
     }

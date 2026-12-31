@@ -19,41 +19,41 @@
 
 mod common;
 mod contribution;
-mod git;
-mod schema;
 mod dataset;
-mod product;
+mod git;
 mod manifest;
+mod product;
+mod schema;
 
 use maintainers::{
     FilterListOptions,
+    JsonSaver,
     MaintainersSaver,
     MaintainersTable,
-    JsonSaver,
-    maintainers_dir,
     TreeRef,
+    maintainers_dir,
 };
 use rfc::Uri;
 
+use crate::contribution::patch_series::{PatchSeriesIndex, index_patch_series};
 use crate::contribution::revision::{Revision, Revisions};
+use crate::contribution::{Collection, Contribution, ContributionState, patch};
 use crate::dataset::lkml5ws;
 use crate::dataset::lkml5ws::read_bodies;
-use crate::contribution::{Collection, ContributionState, Contribution, patch};
 use crate::git::history::file_versions;
-use crate::contribution::patch_series::{PatchSeriesIndex, index_patch_series};
 use crate::manifest::ManifestMetadata;
 use crate::product::Exporter;
 use crate::product::console::{ConsoleExporter, ConsoleStyle};
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::fs;
 use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
-use glob::glob;
 use git2::build::RepoBuilder;
 use git2::{Oid, Repository};
-use serde::{Serialize, Deserialize};
+use glob::glob;
+use serde::{Deserialize, Serialize};
 
 use rayon::prelude::*;
 
@@ -96,7 +96,7 @@ impl maintainers::Role for LinuxTreeRole {}
 #[command(version, about, long_about = None)]
 struct Args {
     /// Glob to search email lists
-    /// 
+    ///
     /// Examples: "*", "nova-gpu", "linux-iio"
     #[arg(short, long, default_value_t = "*".to_string())]
     list: String,
@@ -145,9 +145,12 @@ fn list_name_parser(path_list: &Path) -> Option<&str> {
 
 fn init_dist_dir(dir: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
     std::fs::create_dir_all(&dir)?;
-    fs::write(dir.join(".gitignore"), "# Created by self;\n\
+    fs::write(
+        dir.join(".gitignore"),
+        "# Created by self;\n\
         *\n\
-        ")?;
+        ",
+    )?;
 
     // Keep this upstream.git directory to prevent potential issues and avoid
     // having to clone the repository remotely, which could take some time
@@ -165,7 +168,7 @@ fn init_dist_dir(dir: &Path) -> Result<&Path, Box<dyn std::error::Error>> {
     RepoBuilder::new()
         .bare(true)
         .clone(&upstream.to_string_lossy(), &repo)?;
-    
+
     Ok(dir)
 }
 
@@ -186,8 +189,11 @@ fn linux_update_tree_refs(
         if name.contains("stable") || branch.contains("stable") {
             return LinuxTreeRole::Stable;
         }
-        if name.contains("current") || name.contains("fixes")
-            || branch.contains("current") || branch.contains("fixes") {
+        if name.contains("current")
+            || name.contains("fixes")
+            || branch.contains("current")
+            || branch.contains("fixes")
+        {
             return LinuxTreeRole::Current;
         }
         LinuxTreeRole::Unknown
@@ -200,7 +206,9 @@ fn linux_update_tree_refs(
         .flatten()
         .filter_map(|name| {
             let name = name.unwrap();
-            let reference = repo.find_reference(&format!("refs/tags/{}", name)).ok()?;
+            let reference = repo
+                .find_reference(&format!("refs/tags/{}", name))
+                .ok()?;
             let object = reference.peel(git2::ObjectType::Commit).ok()?;
             let commit = object.as_commit()?;
     
@@ -210,30 +218,38 @@ fn linux_update_tree_refs(
     
     tags.sort_by(|a, b| b.1.cmp(&a.1));
     for (tag, _) in tags.iter() {
-        let obj = repo.revparse_single(format!("{}:Next/Trees", tag).as_ref())?;
+        let obj = repo
+            .revparse_single(format!("{}:Next/Trees", tag).as_ref())?;
         let blob = obj.as_blob().unwrap();
         let content = std::str::from_utf8(blob.content()).unwrap();
 
-        for (name, scm) in content.lines().skip(4)
+        for (name, scm) in content
+            .lines()
+            .skip(4)
             .filter_map(|l| l.split_once('\t'))
             .map(|(name, scm)| (name.trim(), scm.trim()))
         {
             let uri = Uri::new(scm);
             let branch = &uri.fragment;
             let role = linux_get_role(name, branch);
-        
+
             table.0.values_mut().for_each(|value| {
-                let path_exists = value.scm.iter().any(|s| {
-                    s.uri.path == uri.path
-                });
+                let path_exists = value
+                    .scm
+                    .iter()
+                    .any(|s| s.uri.path == uri.path);
         
-                if !path_exists { return; }
-        
+                if !path_exists {
+                    return;
+                }
+
                 let mut found = false;
-        
+
                 for s in value.scm.iter_mut() {
-                    if s.uri.path != uri.path { continue; }
-        
+                    if s.uri.path != uri.path {
+                        continue;
+                    }
+
                     let same_branch = s.branch == Some(branch.clone());
                     let same_role = s.role == role;
 
@@ -241,25 +257,28 @@ fn linux_update_tree_refs(
                         found = true;
                         break;
                     }
-                    if (!same_branch && s.branch.is_some()) &&
-                    (!same_role && s.role == LinuxTreeRole::default()) {
+                    if (!same_branch && s.branch.is_some())
+                        && (!same_role && s.role == LinuxTreeRole::default())
+                    {
                         continue;
                     }
-        
+
                     if !same_branch && s.branch.is_none() {
                         s.branch = Some(branch.clone());
                         s.uri.fragment = branch.clone();
                         found = true;
                     }
-        
+
                     if !same_role && s.role == LinuxTreeRole::default() {
                         s.role = role.clone();
                         found = true;
                     }
-        
-                    if found { break; }
+
+                    if found {
+                        break;
+                    }
                 }
-        
+
                 if !found {
                     let mut uri = uri.clone();
                     uri.fragment = branch.clone();
@@ -271,7 +290,7 @@ fn linux_update_tree_refs(
                 }
             });
         }
-    };
+    }
 
     Ok(())
 }
@@ -279,23 +298,34 @@ fn linux_update_tree_refs(
 fn main() -> Result<(), BoxError> {
     let args = Args::parse();
 
-    let dist_dir = init_dist_dir(&args.dist)
-        .map_err(|err| err.to_string())?;
+    let dist_dir = init_dist_dir(&args.dist).map_err(|err| err.to_string())?;
 
     let dataset_dir = &args.dataset;
 
-    verbose!(args.verbose, "Using distribution directory: {}", dist_dir.display());
-    verbose!(args.verbose, "Using dataset directory: {}", dataset_dir.display());
+    verbose!(
+        args.verbose,
+        "Using distribution directory: {}",
+        dist_dir.display()
+    );
+    verbose!(
+        args.verbose,
+        "Using dataset directory: {}",
+        dataset_dir.display()
+    );
 
     let path = &args.dist.join("upstream.git");
 
     // searches for and selects the lists that are compatible with the
     // repository
-    let mut maintainers_table = match maintainers::try_read::<&Path, LinuxTreeRole>(
-        dist_dir
-    ).map_err(|err| err.to_string())? {
+    let mut maintainers_table = match maintainers::try_read::<
+        &Path,
+        LinuxTreeRole,
+    >(dist_dir).map_err(|err| err.to_string())? {
         Some(table) => {
-            verbose!(args.verbose, "Loading already-generated maintainer files...");
+            verbose!(
+                args.verbose,
+                "Loading already-generated maintainer files..."
+            );
             table
         }
         None => {
@@ -304,7 +334,8 @@ fn main() -> Result<(), BoxError> {
             let mut table = match Repository::open(&path) {
                 Ok(repo) => {
                     let versions = file_versions(&repo, maintainers_dir())?;
-                    let mut blobs = versions.iter()
+                    let mut blobs = versions
+                        .iter()
                         .map(|v| v.blob)
                         .collect::<Vec<Oid>>();
 
@@ -314,11 +345,9 @@ fn main() -> Result<(), BoxError> {
 
                     maintainers::process_blobs(&repo, blobs)
                         .map_err(|err| err.to_string())?
-                },
-                Err(_) => {
-                    maintainers::process_path(path)
-                        .map_err(|err| err.to_string())?
-                },
+                }
+                Err(_) => maintainers::process_path(path)
+                    .map_err(|err| err.to_string())?,
             };
 
             // NOTE: heuristic: assumes a mailing list keeps the same
@@ -331,7 +360,9 @@ fn main() -> Result<(), BoxError> {
                 |l| (l.addr.local_part.clone(), &mut l.addr.domain),
             );
             table.deduplicate_entries(
-                |m| &mut m.mailing_list, |l| l.addr.local_part.clone());
+                |m| &mut m.mailing_list,
+                |l| l.addr.local_part.clone(),
+            );
 
             linux_update_tree_refs(path, &mut table)
                 .map_err(|err| err.to_string())?;
@@ -342,14 +373,22 @@ fn main() -> Result<(), BoxError> {
             // Collect the newest URL for each repository path across all
             // maintainers.
             table.normalize_entries(
-                |m| &mut m.scm, |s| (s.uri.path.clone(), &mut s.uri.authority));
+                |m| &mut m.scm,
+                |s| (s.uri.path.clone(), &mut s.uri.authority),
+            );
             table.normalize_entries(
-                |m| &mut m.scm, |s| (s.uri.path.clone(), &mut s.uri.scheme));
-            table.deduplicate_entries(
-                |m| &mut m.scm, |s| s.uri.to_string());
+                |m| &mut m.scm,
+                |s| (s.uri.path.clone(), &mut s.uri.scheme),
+            );
+            table.deduplicate_entries(|m| &mut m.scm, |s| s.uri.to_string());
 
-            let json_options = JsonSaver { output: dist_dir, pretty: false };
-            table.save_with(&json_options).map_err(|err| err.to_string())?;
+            let json_options = JsonSaver {
+                output: dist_dir,
+                pretty: false,
+            };
+            table
+                .save_with(&json_options)
+                .map_err(|err| err.to_string())?;
 
             table
         }
@@ -357,7 +396,8 @@ fn main() -> Result<(), BoxError> {
 
     if args.debug {
         let maintainers_options = MaintainersSaver { output: dist_dir };
-        maintainers_table.save_with(&maintainers_options)
+        maintainers_table
+            .save_with(&maintainers_options)
             .map_err(|err| err.to_string())?;
     }
 
@@ -372,9 +412,9 @@ fn main() -> Result<(), BoxError> {
         .filter_map(|p| list_name_parser(&p.ok()?).map(str::to_owned))
         .collect();
     let stats = maintainers::filter_by_list!(
-        maintainers_table, &mut paths, FilterListOptions {
-            extends: false
-        }
+        maintainers_table,
+        &mut paths,
+        FilterListOptions { extends: false }
     );
 
     verbose!(args.verbose, "{}", stats);
@@ -385,7 +425,8 @@ fn main() -> Result<(), BoxError> {
         .enumerate()
         .map(|(i, path)| {
             lkml5ws::load_dataset(
-                &lkml5ws::glob_format_lists(&dataset_dir, path), i as u32
+                &lkml5ws::glob_format_lists(&dataset_dir, path),
+                i as u32,
             )
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -393,11 +434,15 @@ fn main() -> Result<(), BoxError> {
     verbose!(
         args.verbose,
         "Dataset(s) loaded from {} mailing lists.",
-        emails_per_lists.iter().filter(|emails| !emails.is_empty()).count()
+        emails_per_lists
+            .iter()
+            .filter(|emails| !emails.is_empty())
+            .count()
     );
 
-    let collection: patch::Collection = patch::build_collection(emails_per_lists)
-        .map_err(|err| err.to_string())?;
+    let collection: patch::Collection = patch::build_collection(
+        emails_per_lists
+    ).map_err(|err| err.to_string())?;
 
     verbose!(args.verbose, "\tCollected {} email(s).", collection.emails.len());
 
@@ -405,16 +450,18 @@ fn main() -> Result<(), BoxError> {
     for x in &collection.emails {
         for s in std::iter::once(&x.from).chain(x.approvals.iter()) {
             let n = users_index.len() as u32 + 1;
-            users_index
-                .entry(s.addr_spec.to_string())
-                .or_insert(n);
+            users_index.entry(s.addr_spec.to_string()).or_insert(n);
         }
     }
 
     let mut patches_index = index_patch_series(&collection.emails);
     let revisions = Revisions::new(&collection.emails, &patches_index);
 
-    verbose!(args.verbose, "\tIndexed {} patch series.", patches_index.series.len());
+    verbose!(
+        args.verbose,
+        "\tIndexed {} patch series.",
+        patches_index.series.len()
+    );
     verbose!(args.verbose, "\tFound {} revision(s).", revisions.len());
 
     verbose!(args.verbose, "Initializing exporter(s)...");
@@ -422,11 +469,20 @@ fn main() -> Result<(), BoxError> {
     let mut console = ConsoleExporter::new(ConsoleStyle::Lore);
     console.init().map_err(|err| err.to_string())?;
 
-    verbose!(args.verbose, "Processing {} revision chunks...", (revisions.len() / CHUNK) + 1);
+    verbose!(
+        args.verbose,
+        "Processing {} revision chunks...",
+        (revisions.len() / CHUNK) + 1
+    );
 
     for (ci, chunk) in revisions.chunks(CHUNK).enumerate() {
-        if  (revisions.len() / CHUNK) + 1 != 1 {
-            verbose!(args.verbose, "Processing chunk {}/{}...", ci + 1, (revisions.len() / CHUNK) + 1);
+        if (revisions.len() / CHUNK) + 1 != 1 {
+            verbose!(
+                args.verbose,
+                "Processing chunk {}/{}...",
+                ci + 1,
+                (revisions.len() / CHUNK) + 1
+            );
         }
 
         let need = collect_needed_bodies(chunk, &patches_index, &collection);
@@ -435,7 +491,7 @@ fn main() -> Result<(), BoxError> {
             .iter()
             .map(|p| lkml5ws::glob_format_lists(&dataset_dir, p))
             .collect();
-        
+
         let bodies = read_bodies(&paths_formated, need)?;
 
         let results = chunk

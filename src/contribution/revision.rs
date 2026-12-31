@@ -30,7 +30,7 @@ impl SeriesIndex {
 #[derive(Debug, Default)]
 pub struct Revision {
     pub indices: Vec<SeriesIndex>,
-} 
+}
 
 impl Revision {
     pub fn get(&self, index: usize) -> Option<&SeriesIndex> {
@@ -54,15 +54,12 @@ impl Revision {
 pub struct Revisions(pub Vec<Revision>);
 
 impl Revisions {
-    pub fn new(
-        patches: &[Email],
-        patch_series: &PatchSeriesIndex
-    ) -> Self {
+    pub fn new(patches: &[Email], patch_series: &PatchSeriesIndex) -> Self {
         let series = &patch_series.series;
-    
+
         let mut revisions_ix: HashMap<(String, String), usize> = HashMap::new();
         let mut revisions = Vec::new();
-    
+
         for (series_index, series) in series.iter().enumerate() {
             let patch_cover_letter = series.cover_letter(&patches).unwrap();
             let key = patch_cover_letter.revision_key();
@@ -70,7 +67,7 @@ impl Revisions {
                 revisions.push(Revision::default());
                 revisions.len() - 1
             });
-    
+
             revisions[revisions_id].push(SeriesIndex(series_index));
         }
         for revision in &mut revisions {
@@ -78,11 +75,11 @@ impl Revisions {
                 (series[u.as_usize()].version, series[u.as_usize()].date)
             });
         }
-    
+
         revisions.sort_by_key(|revision| {
             series[revision.indices[0].as_usize()].date
         });
-        
+
         Self(revisions)
     }
 

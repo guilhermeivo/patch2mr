@@ -22,7 +22,7 @@ use serde::{Deserialize, Serialize};
 pub type UriString = String;
 
 /// Represents a `uri` from RFC 5322.
-/// 
+///
 /// ```text
 ///   foo://example.com:8042/over/there?name=ferret#nose
 ///   \_/   \______________/\_________/ \_________/ \__/
@@ -36,7 +36,7 @@ pub struct Uri {
     pub authority: String,
     pub path: String,
     pub query: String,
-    pub fragment: String
+    pub fragment: String,
 }
 
 fn strip_after<'a>(value: &'a str, matches: &str) -> &'a str {
@@ -108,7 +108,7 @@ impl Uri {
             Some(out.to_string())
         }
     }
-    
+
     pub fn new(uri: &str) -> Self {
         let uri = uri.trim();
         let mut out = Self::default();
@@ -139,9 +139,9 @@ impl fmt::Display for Uri {
             write!(f, "{}://", self.scheme)?;
         }
         write!(f, "{}", self.authority)?;
-        if !self.path.is_empty() ||
-           !self.query.is_empty() ||
-           !self.fragment.is_empty()
+        if !self.path.is_empty()
+            || !self.query.is_empty()
+            || !self.fragment.is_empty()
         {
             write!(f, "/")?;
         }
@@ -228,8 +228,10 @@ mod tests {
 
     #[test]
     fn should_parse_uri_ssh() {
-        let uri = Uri::new("ssh://git@gitolite.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git#master");
-        
+        let uri = Uri::new(
+            "ssh://git@gitolite.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git#master",
+        );
+
         assert_eq!(uri.scheme, "ssh");
         assert_eq!(uri.authority, "git@gitolite.kernel.org");
         assert_eq!(uri.path, "pub/scm/linux/kernel/git/torvalds/linux.git");

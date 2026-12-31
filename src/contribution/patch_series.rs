@@ -14,7 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 use super::email::{Email, EmailType};
-use super::patch::{EmailIndex};
+use super::patch::EmailIndex;
 
 use std::collections::HashMap;
 
@@ -85,18 +85,25 @@ pub struct PatchSeriesIndex {
     pub series: Vec<PatchSeries>,
 }
 
-pub fn index_patch_series(
-    emails: &[Email]
-) -> PatchSeriesIndex {
+pub fn index_patch_series(emails: &[Email]) -> PatchSeriesIndex {
     let mut series_ix: HashMap<(&str, u16, String), usize> = HashMap::new();
 
     let mut series: Vec<PatchSeries> = Vec::new();
 
-    for (i, email) in emails.iter().enumerate().filter(|(_, e)| e.types.contains(&EmailType::Patch)) {
+    for (i, email) in emails
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.types.contains(&EmailType::Patch))
+    {
         let key = email.series_key();
         let s = *series_ix.entry(key).or_insert_with(|| {
             let serie = PatchSeries::new(
-                vec![], email.version, false, email.date, None, None
+                vec![],
+                email.version,
+                false,
+                email.date,
+                None,
+                None,
             );
             series.push(serie);
 
@@ -108,14 +115,15 @@ pub fn index_patch_series(
         // if any patch is for an RFC, it makes the series an RFC
         series[s].is_rfc |= email.types.contains(&EmailType::Rfc);
         series[s].date = series[s].date.min(email.date);
-
     }
 
     for u in &mut series {
-        u.patches.sort_by_key(|&p| {(
-            emails[p.as_usize()].seq.map_or(1, |s| s.0),
-            emails[p.as_usize()].date
-        )});
+        u.patches.sort_by_key(|&p| {
+            (
+                emails[p.as_usize()].seq.map_or(1, |s| s.0),
+                emails[p.as_usize()].date,
+            )
+        });
     }
 
     PatchSeriesIndex { series }

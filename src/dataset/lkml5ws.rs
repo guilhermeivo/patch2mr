@@ -47,23 +47,18 @@
 //! Link: <https://doi.org/10.5281/zenodo.17567225>
 
 use super::common::{RecordParquet, col};
-use crate::contribution::email::{Email, process_meta};
 use crate::BoxError;
+use crate::contribution::email::{Email, process_meta};
 
-use std::fs::File;
-use std::path::{Path, PathBuf};
 use std::collections::HashMap;
 use std::fs;
+use std::fs::File;
+use std::path::{Path, PathBuf};
 
+use arrow_array::{Array, ListArray, StringArray, StructArray};
+use parquet::arrow::ProjectionMask;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use parquet::arrow::arrow_reader::RowSelection;
-use parquet::arrow::ProjectionMask;
-use arrow_array::{
-    Array,
-    ListArray,
-    StringArray,
-    StructArray,
-};
 
 use rayon::prelude::*;
 
@@ -101,7 +96,11 @@ const NAMES_COLUMNS: &[&str] = &[
 ];
 
 pub fn glob_format_lists(parent: &Path, list: &String) -> PathBuf {
-    let path_str = format!("{}list={}/list_data.parquet", parent.display(), list);
+    let path_str = format!(
+        "{}list={}/list_data.parquet",
+        parent.display(),
+        list
+    );
     PathBuf::from(&path_str)
 }
 
@@ -119,10 +118,12 @@ pub fn read_bodies(
     let parts = groups
         .par_iter()
         .map(|(f, rows)| -> Result<Vec<((u32, u32), String)>, BoxError> {
-            let b = ParquetRecordBatchReaderBuilder::try_new(fs::File::open(&paths[*f as usize])?)?;
-            let total = b.metadata().file_metadata().num_rows() as usize;
-            let c = b.schema().index_of("raw_body")?;
-            let mask = ProjectionMask::roots(b.parquet_schema(), [c]);
+            let builder = ParquetRecordBatchReaderBuilder::try_new(
+                fs::File::open(&paths[*f as usize])?,
+            )?;
+            let total = builder.metadata().file_metadata().num_rows() as usize;
+            let c = builder.schema().index_of("raw_body")?;
+            let mask = ProjectionMask::roots(builder.parquet_schema(), [c]);
 
             let mut ranges = Vec::new();
             let (mut start, mut prev) = (rows[0] as usize, rows[0] as usize);
@@ -135,17 +136,35 @@ pub fn read_bodies(
                 prev = r;
             }
             ranges.push(start..prev + 1);
-            let sel = RowSelection::from_consecutive_ranges(ranges.into_iter(), total);
+            let sel = RowSelection::from_consecutive_ranges(
+                ranges.into_iter(),
+                total,
+            );
 
-            let reader = b.with_projection(mask).with_row_selection(sel).with_batch_size(1024).build()?;
+            let reader = builder
+                .with_projection(mask)
+                .with_row_selection(sel)
+                .with_batch_size(1024)
+                .build()?;
             let mut out = Vec::with_capacity(rows.len());
             let mut it = rows.iter();
             for batch in reader {
                 let batch = batch?;
-                let a = batch.column(0).as_any().downcast_ref::<StringArray>().ok_or("raw_body type")?;
-                for i in 0..a.len() {
+                let array = batch
+                    .column(0)
+                    .as_any()
+                    .downcast_ref::<StringArray>()
+                    .ok_or("raw_body type")?;
+                for i in 0..array.len() {
                     let r = *it.next().ok_or("row mismatch")?;
-                    out.push(((*f, r), if a.is_null(i) { String::new() } else { a.value(i).to_owned() }));
+                    out.push((
+                        (*f, r),
+                        if array.is_null(i) {
+                            String::new()
+                        } else {
+                            array.value(i).to_owned()
+                        },
+                    ));
                 }
             }
             Ok(out)
@@ -168,7 +187,10 @@ pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, BoxError> {
         .map(|n| builder.schema().index_of(n))
         .collect::<Result<Vec<_>, _>>()?;
     let mask = ProjectionMask::roots(builder.parquet_schema(), index);
-    let mut reader = builder.with_projection(mask).with_batch_size(32768).build()?;
+    let mut reader = builder
+        .with_projection(mask)
+        .with_batch_size(32768)
+        .build()?;
 
     let mut out: Vec<Email> = Vec::new();
     let mut row_offset = 0u32;
@@ -180,19 +202,19 @@ pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, BoxError> {
             .as_any()
             .downcast_ref::<StringArray>()
             .ok_or("references")?;
-        
+
         let trailers: &ListArray = col(&batch, "trailers")?;
         let trailers_v = trailers
             .values()
             .as_any()
             .downcast_ref::<StructArray>()
             .ok_or("trailers")?;
-        
+
         let trailers_attr = trailers_v
             .column_by_name("attribution")
             .and_then(|c| c.as_any().downcast_ref::<StringArray>())
             .ok_or("attribution")?;
-        
+
         let trailers_id = trailers_v
             .column_by_name("identification")
             .and_then(|c| c.as_any().downcast_ref::<StringArray>())
@@ -208,14 +230,14 @@ pub fn load_dataset(path: &Path, file_id: u32) -> Result<Vec<Email>, BoxError> {
             patch_version: col(&batch, "patch_version")?,
             patchset_sequence_number: col(&batch, "patchset_sequence_number")?,
             title: col(&batch, "untagged_subject")?,
-            date:  col(&batch, "date")?,
+            date: col(&batch, "date")?,
             in_reply_to: col(&batch, "in_reply_to")?,
             sha: col(&batch, "body_sha1")?,
             references,
             references_v,
             trailers,
             trailers_attr,
-            trailers_id
+            trailers_id,
         };
 
         for i in 0..batch.num_rows() {
