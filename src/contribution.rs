@@ -60,19 +60,28 @@ pub mod patch_series;
 pub mod revision;
 mod collection;
 
+use std::collections::HashMap;
+
 use patch_series::PatchSeries;
 use email::Email;
 pub use collection::Collection;
+use revision::SeriesIndex;
 
-use git2::Diff;
+use git2::{Oid, Diff};
 
  #[derive(Debug)]
 pub struct Contribution<'a> {
     collection: &'a Collection<'a>,
 }
 
+ #[derive(Default)]
+pub struct ContributionState {
+    pub base_commit: HashMap<SeriesIndex, Oid>,
+    pub head_commit: HashMap<SeriesIndex, Oid>,
+}
+
 pub struct SeriesView<'a> {
-    series: &'a PatchSeries,
+    pub series: &'a PatchSeries,
     collection: &'a Collection<'a>,
 }
 
@@ -106,10 +115,10 @@ impl<'a> Contribution<'a> {
         Ok(version - 1)
     }
 
-    fn series_view(&self, index: usize) -> SeriesView<'a> {
+    fn series_view(&self, index: usize) -> SeriesView<'_> {
         SeriesView {
             series: &self.collection.series[index],
-            collection: &self.collection
+            collection: self.collection,
         }
     }
 
@@ -126,7 +135,7 @@ impl<'a> Contribution<'a> {
     pub fn version(
         &self,
         version: &str
-    ) -> Result<SeriesView<'a>, Box<dyn std::error::Error>> {
+    ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
         let v = self.parse_version(version)?;
 
         let &series_index = self.collection.revision_index
@@ -186,6 +195,36 @@ impl<'a> Contribution<'a> {
     pub fn body_html(&self, patch: &Email) -> String {
         self.body(patch)
             .replace('\n', "<br/>")
+    }
+}
+
+impl ContributionState {
+    pub fn set_base_commit(
+        &mut self, contribution: &Contribution, version: &str, oid: Oid
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let index = contribution.parse_version(version)?;
+
+        let &series_index = contribution.collection.revision_index
+            .get(index)
+            .ok_or(format!("Version not found (version {}).", index + 1))?;
+
+        self.base_commit.insert(series_index, oid);
+
+        Ok(())
+    }
+
+    pub fn set_head_commit(
+        &mut self, contribution: &Contribution, version: &str, oid: Oid
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        let index = contribution.parse_version(version)?;
+
+        let &series_index = contribution.collection.revision_index
+            .get(index)
+            .ok_or(format!("Version not found (version {}).", index + 1))?;
+
+        self.head_commit.insert(series_index, oid);
+
+        Ok(())
     }
 }
 

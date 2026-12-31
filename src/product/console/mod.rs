@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-use crate::contribution::Contribution;
+use crate::contribution::{ContributionState, Contribution};
 use crate::product::r#trait::Exporter;
 
 use std::fmt::Write;
@@ -84,7 +84,7 @@ impl ConsoleExporter {
             let is_last_revision = i == contribution.len_versions() - 1;
             writeln!(
                 out,
-                " {DIM}{}─{RESET} {YELLOW}{BOLD}Revision (v{}){RESET}",
+                " {DIM}{}─{RESET} {YELLOW}{BOLD}Revision ({}){RESET}",
                 if !is_last_revision {"├"} else {"└"},
                 revision.get_version()
             )?;
@@ -153,7 +153,16 @@ impl ConsoleExporter {
             writeln!(out, "{}", cover_letter.key)?;
         }
         for revision in contribution.iter_versions() {
-            writeln!(out, "Thread overview: {}+ messages", revision.len_all())?;
+            let base_commit = revision.series.base_commit
+                .and_then(|oid| Some(oid.to_string()))
+                .unwrap_or_default();
+            let base_commit: String = base_commit.chars().take(12).collect();
+            let head_commit = revision.series.head_commit
+                .and_then(|oid| Some(oid.to_string()))
+                .unwrap_or_default();
+            let head_commit: String = head_commit.chars().take(12).collect();
+            let diff = format!("{}..{}", base_commit, head_commit);
+            writeln!(out, "Thread overview: {}+ messages ({})", revision.len_all(), diff)?;
             for (j, patch) in revision.iter_all().enumerate() {
                 let date = chrono::DateTime::from_timestamp_micros(patch.date)
                     .unwrap_or_default()
@@ -192,6 +201,7 @@ impl Exporter for ConsoleExporter {
         &self,
         _: usize,
         contribution: &Contribution,
+        _: &mut ContributionState,
     ) -> Result<(), Self::Error> {
         let output = self.render(contribution)?;
         

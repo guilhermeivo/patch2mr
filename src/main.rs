@@ -38,10 +38,9 @@ use rfc::Uri;
 use crate::contribution::revision::{Revision, Revisions};
 use crate::dataset::lkml5ws;
 use crate::dataset::lkml5ws::read_bodies;
-use crate::contribution::{Contribution, patch};
+use crate::contribution::{Collection, ContributionState, Contribution, patch};
 use crate::git::history::file_versions;
 use crate::contribution::patch_series::{PatchSeriesIndex, index_patch_series};
-use crate::contribution::Collection;
 use crate::manifest::ManifestMetadata;
 use crate::product::Exporter;
 use crate::product::console::{ConsoleExporter, ConsoleStyle};
@@ -412,7 +411,7 @@ fn main() -> Result<(), BoxError> {
         }
     }
 
-    let patches_index = index_patch_series(&collection.emails);
+    let mut patches_index = index_patch_series(&collection.emails);
     let revisions = Revisions::new(&collection.emails, &patches_index);
 
     verbose!(args.verbose, "\tIndexed {} patch series.", patches_index.series.len());
@@ -439,10 +438,10 @@ fn main() -> Result<(), BoxError> {
         
         let bodies = read_bodies(&paths_formated, need)?;
 
-        chunk
+        let results = chunk
             .par_iter() // multithreading
             .enumerate()
-            .for_each(|(k, s)| {
+            .map(|(k, s)| -> Result<_, BoxError> {
                 let iid = ci * CHUNK + k + 1;
                 let collection = Collection::new(
                     &collection.emails,
@@ -451,12 +450,25 @@ fn main() -> Result<(), BoxError> {
                     &bodies,
                 );
                 let contribution = Contribution::new(&collection);
+                let mut state = ContributionState::default();
 
-                console.export(iid, &contribution)
+                console.export(iid, &contribution, &mut state)
                     .unwrap_or_else(|err| {
                         panic!("Failed to export contribution #{iid} (console): {err}");
                     });
-            });
+
+                Ok((iid, state))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+
+        for (_, state) in results {
+            for (idx, oid) in state.base_commit {
+                patches_index.series[idx.as_usize()].set_base_commit(Some(oid));
+            }
+            for (idx, oid) in state.head_commit {
+                patches_index.series[idx.as_usize()].set_head_commit(Some(oid));
+            }
+        }
     }
 
     verbose!(args.verbose, "Finalizing exporter(s)...");
