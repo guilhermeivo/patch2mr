@@ -1,0 +1,2 @@
+# AWS SDK for Python for S3/RustFS integration and presigned URL generation.
+boto3==1.45.10

@@ -1,0 +1,50 @@
+services:
+  # https://docs.gitlab.com/install/docker/installation/
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab
+    hostname: 'localhost'
+    restart: unless-stopped
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:8080';
+        nginx['listen_port'] = 80;
+        nginx['client_max_body_size'] = '10g';
+        prometheus_monitoring['enable'] = false;
+        gitlab_kas['enable'] = false;
+    ports:
+      - "8080:80"
+      - "2222:22"
+    volumes:
+      - gitlab_config:/etc/gitlab
+      - gitlab_logs:/var/log/gitlab
+      - gitlab_data:/var/opt/gitlab
+    shm_size: "256m"
+
+  # https://docs.rustfs.com/en/installation/container/docker
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: rustfs
+    restart: unless-stopped
+    profiles: ["s3"]
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: error
+      RUSTFS_OBS_LOG_DIRECTORY: "/var/log/rustfs/"
+      RUSTFS_ACCESS_KEY: admin
+      RUSTFS_SECRET_KEY: "${SECRET_KEY:-password}"
+    volumes:
+      - rustfs_data:/data
+      - rustfs_logs:/var/log/rustfs/
+
+volumes:
+  gitlab_config:
+  gitlab_logs:
+  gitlab_data:
+  rustfs_data:
+  rustfs_logs:
