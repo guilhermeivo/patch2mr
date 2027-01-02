@@ -171,6 +171,18 @@ impl<'a> Contribution<'a> {
         Ok(self.series_view(series_index.as_usize()))
     }
 
+    pub fn first_version(
+        &self,
+    ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
+        let &index = self
+            .collection
+            .revision_index
+            .first()
+            .ok_or("No revisions available.")?;
+
+        Ok(self.series_view(index.as_usize()))
+    }
+
     pub fn last_version(
         &self,
     ) -> Result<SeriesView<'_>, Box<dyn std::error::Error>> {
@@ -225,6 +237,13 @@ impl<'a> Contribution<'a> {
 
     pub fn body_html(&self, patch: &Email) -> String {
         self.body(patch).replace('\n', "<br/>")
+    }
+
+    pub fn key(&self) -> &String {
+        &self
+            .first_version()
+            .and_then(|s| Ok(s.cover_letter().unwrap()))
+            .unwrap().key
     }
 }
 

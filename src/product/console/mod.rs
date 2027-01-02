@@ -159,12 +159,8 @@ impl ConsoleExporter {
         contribution: &Contribution,
         state: &mut ContributionState,
     ) -> Result<(), Box<dyn std::error::Error>> {
-        if let Some(cover_letter) = contribution
-            .last_version()?
-            .cover_letter()
-        {
-            writeln!(out, "{}", cover_letter.key)?;
-        }
+        writeln!(out, "{}", contribution.key())?;
+
         for revision in contribution.iter_versions() {
             let base_commit: String = state
                 .base_commit(contribution, &revision.get_version())?

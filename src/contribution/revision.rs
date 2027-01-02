@@ -37,6 +37,10 @@ impl Revision {
         self.indices.get(index)
     }
 
+    pub fn first(&self) -> Option<&SeriesIndex> {
+        self.indices.first()
+    }
+
     pub fn last(&self) -> Option<&SeriesIndex> {
         self.indices.last()
     }
