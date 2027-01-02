@@ -8,7 +8,8 @@ Start the local GitLab instance (already configured with a 10 GB upload limit):
 
 .. code-block:: bash
 
-    docker compose -f infra/docker-compose.yml up -d
+    SECRET_KEY='password' docker compose \
+        -f infra/docker-compose.yml up -d
 
 Since there is no 5 GB limit from the Cloudflare proxy, there is no need to use
 an S3 bucket or a tunnel; simply import the tarball directly via the API
@@ -32,7 +33,7 @@ RustFS container [#rustfs]_:
 
 .. code-block:: bash
 
-    SECRET_KEY='' docker compose \
+    SECRET_KEY='password' docker compose \
         -f infra/docker-compose.yml \
         --profile s3 up -d rustfs
 
@@ -44,7 +45,7 @@ RustFS container [#rustfs]_:
 
 .. code-block:: bash
 
-    SECRET_KEY='' python3 scripts/proxy.py
+    SECRET_KEY='password' python3 scripts/proxy.py
 
 Next, to make the presigned URL externally accessible to GitLab, we can expose
 the RustFS API port (9000) via a tunnel [#cloudflared]_:
